@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMedis AI - Sistem Farmakologi & Pemasaran Pintar</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel CDN (For compilation of JSX in-browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom non-scrollbar setup */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+  <!-- Root Div for React Mounting -->
+  <div id="root"></div>
+
+  <!-- React code with Babel interpretation -->
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // --- ICON SVGS FOR RUNNING WITHOUT DEPENDENCY ISSUES ---
+    const ActivityIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    );
+    const SearchIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35"/></svg>
+    );
+    const PillIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M18.36 5.64A9 9 0 115.64 18.36 9 9 0 0118.36 5.64z"/></svg>
+    );
+    const LeafIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+    );
+    const CalculatorIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path strokeLinecap="round" strokeLinejoin="round" d="M9 9h6M9 13h6M9 17h6"/></svg>
+    );
+    const ShoppingBagIcon = () => (
+      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+    );
+    const AlertTriangleIcon = () => (
+      <svg className="w-4 h-4 text-slate-955" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+    );
+    const PlusIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+    );
+    const TrashIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.108 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+    );
+    const ChevronRightIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+    );
+    const SparklesIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 21l-.813-5.096L3.096 15 8 14.187l.813-5.096L9.69 14.187 15 15l-5.187.904zM19.006 5.005l-.5.994-.994.5.994.5.5.994.5-.994.994-.5-.994-.5-.5-.994zM18.125 11.125l-.25.5-.5.25.5.25.25.5.25-.5.5-.25-.5-.25-.25-.5z"/></svg>
+    );
+    const AwardIcon = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.504-1.125-1.125-1.125h-6.75c-.621 0-1.125.504-1.125 1.125v3.375m9 0h-9M9 10.5V5.625c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V10.5m-6 0h6"/></svg>
+    );
+    const InfoIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.063.852l-.708 2.836a.75.75 0 001.063.852l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+    );
+    const ClockIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    );
+    const ShieldCheckIcon = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.75 0 01-1.043 3.296 3.745 3.75 0 01-3.296 1.043A3.745 3.75 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.745 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.75 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.75 0 011.043-3.296 3.746 3.745 0 013.296-1.043A3.746 3.745 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.745 0 013.296 1.043 3.746 3.745 0 011.043 3.296A3.75 3.75 0 0121 12z"/></svg>
+    );
+    const AlertOctagon = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+    );
+
+    // ==========================================================
+    // 2. PANGKALAN DATA KLINIKAL & SUPLEMENTASI LENGKAP (BM, EN, ZH)
+    // ==========================================================
+
+    const initialMedicalDatabase = [
+      {
+        id: 'paracetamol',
+        category: 'Sistemik / Umum',
+        categoryKey: 'Sistemik',
+        urgency: { BM: 'Ringan', EN: 'Mild', ZH: '轻度' },
+        urgencyColor: 'bg-emerald-100 text-emerald-950 border border-emerald-300',
+        name: {
+          BM: 'Paracetamol (Ubat Demam & Tahan Sakit)',
+          EN: 'Paracetamol (Fever & Pain Relief)',
+          ZH: '对乙酰氨基酚 / 扑热息痛 (Paracetamol)'
+        },
+        symptom: {
+          BM: 'Suhu badan tinggi (demam), sakit kepala ringan, sakit gigi, sengal-sengal sendi biasa atau sakit selepas imunisasi.',
+          EN: 'Elevated body temperature (fever), tension headaches, toothache, mild muscle aches, or post-vaccination soreness.',
+          ZH: '体温升高 (发烧)、紧张性头痛、牙痛、轻度肌肉酸痛或接种疫苗后的局部酸痛。'
+        },
+        medication: {
+          BM: 'Paracetamol 500mg (cth: Panadol Actifast, Biogesic, Active)',
+          EN: 'Paracetamol 500mg (e.g., Panadol Actifast, Biogesic, Active)',
+          ZH: '对乙酰氨基酚 500毫克 (例如：Panadol Actifast, Biogesic)'
+        },
+        dosage: {
+          BM: 'Dewasa: 1-2 biji (500mg - 1000mg) setiap 4 hingga 6 jam jika perlu. Jangan melebihi 8 biji (4000mg) sehari.',
+          EN: 'Adults: 1-2 tablets (500mg - 1000mg) every 4 to 6 hours as needed. Do not exceed 8 tablets (4000mg) in 24 hours.',
+          ZH: '成人：每次 1-2 片 (500mg - 1000mg)，每 4 至 6 小时一次（如有需要）。每日最高不可超过 8 片 (4000mg)。'
+        },
+        tips: {
+          BM: 'Boleh diambil sebelum atau selepas makan. Elakkan pengambilan ubat selesema/batuk lain secara serentak yang turut mengandungi kandungan paracetamol.',
+          EN: 'Can be taken before or after meals. Avoid concurrent use with other cold/cough remedies that also contain paracetamol.',
+          ZH: '饭前 or 饭后均可服用。请勿与其它含有对乙酰氨基酚成分的感冒或咳嗽药同服，以防药物过量。'
+        },
+        timing: { BM: 'Sebelum / Selepas Makan', EN: 'Before or After Food', ZH: '饭前 or 饭后均可' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      },
+      {
+        id: 'ibuprofen',
+        category: 'Saraf / Otot',
+        categoryKey: 'SarafOtot',
+        urgency: { BM: 'Sedang', EN: 'Moderate', ZH: '中度' },
+        urgencyColor: 'bg-amber-100 text-amber-955 border border-amber-300',
+        name: {
+          BM: 'Ibuprofen (Ubat Surut Bengkak & Sakit Sendi)',
+          EN: 'Ibuprofen (NSAID Painkiller & Anti-inflammatory)',
+          ZH: '布洛芬 / Ibuprofen (消炎镇痛类药物)'
+        },
+        symptom: {
+          BM: 'Sakit sendi bengkak (arthritis), sakit otot kronik, sakit senggugut teruk, atau kecederaan sukan fizikal.',
+          EN: 'Inflamed/swollen joints, sports injuries, acute muscle pain, menstrual cramps, or tooth inflammation.',
+          ZH: '关节肿痛 (关节炎)、运动损伤、急性肌肉拉伤、严重痛经或牙龈发炎红肿。'
+        },
+        medication: {
+          BM: 'Ibuprofen 200mg / 400mg (cth: Nurofen, Brufen)',
+          EN: 'Ibuprofen 200mg / 400mg (e.g., Nurofen, Brufen)',
+          ZH: '布洛芬 200毫克 / 400毫克 (例如：Nurofen, Brufen)'
+        },
+        dosage: {
+          BM: '1 biji (200mg-400mg) selepas makan, 3 kali sehari sekiranya perlu. Maksimum 1200mg sehari.',
+          EN: '1 tablet (200mg-400mg) after meals, up to 3 times daily as needed. Maximum daily dosage is 1200mg.',
+          ZH: '每次 1 片 (200mg-400mg) 饭后服用，每日最多 3 次。每日最高安全限额为 1200毫克。'
+        },
+        tips: {
+          BM: 'Wajib diambil selepas makan untuk melindungi perut daripada risiko gastrik, pedih ulu hati, atau pendarahan perut.',
+          EN: 'Must be taken strictly after food to mitigate risks of stomach irritation, heartburn, or internal gastric bleeding.',
+          ZH: '必须在饭后服用，以保护胃粘膜不受药力刺激，防范胃痛或消化道出血。'
+        },
+        timing: { BM: 'Mestilah Selepas Makan', EN: 'Strictly After Food', ZH: '必须饭后服用' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      },
+      {
+        id: 'desloratadine',
+        category: 'Sistemik / Umum',
+        categoryKey: 'Sistemik',
+        urgency: { BM: 'Ringan', EN: 'Mild', ZH: '轻度' },
+        urgencyColor: 'bg-emerald-100 text-emerald-950 border border-emerald-300',
+        name: {
+          BM: 'Desloratadine (Ubat Alahan & Selesema Moden)',
+          EN: 'Desloratadine (Modern Non-Drowsy Antihistamine)',
+          ZH: '地氯雷他定 / Desloratadine (新型抗过敏药)'
+        },
+        symptom: {
+          BM: 'Kerap bersin, gatal-gatal mata, resdung kronik (allergic rhinitis), gegata merah (hives), atau alahan makanan.',
+          EN: 'Chronic sneezing, sinus congestion, itchy eyes, acute hives (urticaria), or standard food allergy symptoms.',
+          ZH: '顽固性打喷嚏、鼻塞、眼睛发痒发红、荨麻疹风疹块或日常食物过敏。'
+        },
+        medication: {
+          BM: 'Desloratadine 5mg (cth: Aerius, Neoclarityn)',
+          EN: 'Desloratadine 5mg (e.g., Aerius, Neoclarityn)',
+          ZH: '地氯雷他定 5毫克 (例如：Aerius, Neoclarityn)'
+        },
+        dosage: {
+          BM: 'Dewasa: 1 biji (5mg) sekali sehari pada bila-bila masa.',
+          EN: 'Adults: 1 tablet (5mg) once daily at any time.',
+          ZH: '成人：每日一次，每次 1 片 (5mg)。'
+        },
+        tips: {
+          BM: 'Merupakan antihistamin generasi baharu yang bertindak lama (24 jam) dengan kesan mengantuk yang sangat minimum.',
+          EN: 'Modern third-generation antihistamine offering full 24-hour relief with negligible sedative side effects.',
+          ZH: '属于最新一代长效抗组胺药，药效长达24小时，日常服用几乎没有任何瞌睡感。'
+        },
+        timing: { BM: 'Sebelum / Selepas Makan', EN: 'Before or After Food', ZH: '饭前 or 饭后均可' },
+        drowsy: { BM: 'Sangat Minimum / Tiada', EN: 'Minimal to Non-Drowsy', ZH: '极轻微或无额外静定感' }
+      },
+      {
+        id: 'loratadine',
+        category: 'Sistemik / Umum',
+        categoryKey: 'Sistemik',
+        urgency: { BM: 'Ringan', EN: 'Mild', ZH: '轻度' },
+        urgencyColor: 'bg-emerald-100 text-emerald-950 border border-emerald-300',
+        name: {
+          BM: 'Loratadine (Antihistamin Selesema Tradisi)',
+          EN: 'Loratadine (Second-Gen Allergy Controller)',
+          ZH: '氯雷他定 / Loratadine (经典抗过敏药)'
+        },
+        symptom: {
+          BM: 'Bersin berpanjangan, gatal hidung dan tekak, alahan habuk rumah, atau ruam alahan ringan.',
+          EN: 'Constant sneezing, dry itchy throat, home dust mite allergies, or mild skin rashes.',
+          ZH: '持续性喷嚏、咽喉鼻腔瘙痒、对室尘或尘螨过敏或皮肤轻度过敏。'
+        },
+        medication: {
+          BM: 'Loratadine 10mg (cth: Clarityne, Lorapharm)',
+          EN: 'Loratadine 10mg (e.g., Clarityne, Lorapharm)',
+          ZH: '氯雷他定 10毫克 (例如：Clarityne, Lorapharm)'
+        },
+        dosage: {
+          BM: '1 biji (10mg) sekali sehari mengikut kesesuaian simptom.',
+          EN: '1 tablet (10mg) once daily depending on allergy severity.',
+          ZH: '每日一次，每次 1 片 (10mg)。根据过敏严重程度而定。'
+        },
+        tips: {
+          BM: 'Kurang mengantuk berbanding chlorpheniramine (CPM), sesuai untuk kegunaan bekerja pada siang hari.',
+          EN: 'Much less sedating than older CPM. Highly suitable for active daytime work environments.',
+          ZH: '比传统的扑尔敏 (CPM) 瞌睡感低得多，非常适合白天上班或上学期间服用。'
+        },
+        timing: { BM: 'Sebelum / Selepas Makan', EN: 'Before or After Food', ZH: '饭前 or 饭后均可' },
+        drowsy: { BM: 'Sangat Minimum / Tiada', EN: 'Minimal to Non-Drowsy', ZH: '极轻微或无额外静定感' }
+      },
+      {
+        id: 'amlodipine',
+        category: 'Sistemik / Umum',
+        categoryKey: 'Sistemik',
+        urgency: { BM: 'Tinggi', EN: 'High', ZH: '高度' },
+        urgencyColor: 'bg-rose-100 text-rose-950 border border-rose-300',
+        name: {
+          BM: 'Amlodipine (Ubat Pengawal Tekanan Darah Tinggi)',
+          EN: 'Amlodipine (Hypertension / Blood Pressure Control)',
+          ZH: '氨氯地平 / Amlodipine (经典降血压药)'
+        },
+        symptom: {
+          BM: 'Tekanan darah melebihi paras normal (hypertension), sakit di bahagian belakang leher atau pening berkaitan darah tinggi.',
+          EN: 'Sustained high blood pressure, morning tension headaches, or chronic cardiovascular hypertension issues.',
+          ZH: '持续性血压偏高 (高血压)、后脑勺部位胀痛或高血压引起的头晕不适。'
+        },
+        medication: {
+          BM: 'Amlodipine 5mg / 10mg (cth: Norvasc, Amlopin)',
+          EN: 'Amlodipine 5mg / 10mg (e.g., Norvasc, Amlopin)',
+          ZH: '氨氯地平 5毫克 / 10毫克 (例如：Norvasc, Amlopin)'
+        },
+        dosage: {
+          BM: '1 biji sekali sehari pada waktu yang konsisten setiap pagi.',
+          EN: '1 tablet once daily at the exact same hour every morning.',
+          ZH: '根据医嘱，每日一次，每次 1 片，在每天早晨的固定时间服用。'
+        },
+        tips: {
+          BM: 'Jangan berhenti secara tiba-tiba tanpa kebenaran doktor demi mengelakkan lonjakan tekanan darah tinggi mendadak.',
+          EN: 'Never discontinue usage abruptly as doing so can trigger a dangerous hypertensive rebound.',
+          ZH: '不可擅自中途断药。突然停药会引发反弹性血压骤升，增加心脑血管意外的危险。'
+        },
+        timing: { BM: 'Sebelum / Selepas Makan', EN: 'Before or After Food', ZH: '饭前 or 饭后均可' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      },
+      {
+        id: 'sakit-gastrik',
+        category: 'Pencernaan',
+        categoryKey: 'Pencernaan',
+        urgency: { BM: 'Sedang', EN: 'Moderate', ZH: '中度' },
+        urgencyColor: 'bg-amber-100 text-amber-900 border border-amber-300',
+        name: {
+          BM: 'Antasid (Sakit Gastrik & Perut Kembung)',
+          EN: 'Antacids (Gastritis, Indigestion & Gas Relief)',
+          ZH: '抗酸胃药 / 胃痛胃风片 (Antacids)'
+        },
+        symptom: {
+          BM: 'Pedih ulu hati, sakit mencucuk di bahagian abdomen atas sebelum makan, loya, atau angin dalam perut.',
+          EN: 'Heartburn, sour stomach, upper abdominal burning before meals, excessive burping or flatulence.',
+          ZH: '心口窝灼热发烫、空腹时上腹部刺痛、反酸、胃胀气或消化不良。'
+        },
+        medication: {
+          BM: 'Antasid Tablet Kunyah (cth: Actal, Mylanta, Gelusil)',
+          EN: 'Chewable Antacid Tablets (e.g., Actal, Mylanta, Gelusil)',
+          ZH: '抗酸胃药咀嚼片 (例如：Actal, Mylanta, Gelusil)'
+        },
+        dosage: {
+          BM: 'Kunyah 1-2 tablet, 1 jam sebelum makan atau semasa serangan sakit gastrik bermula.',
+          EN: 'Thoroughly chew 1-2 tablets, 1 hour prior to food or whenever acute stomach discomfort strikes.',
+          ZH: '饭前 1 小时 or 胃痛发作时，彻底咀嚼服用 1-2 片。'
+        },
+        tips: {
+          BM: 'Tablet ini MESTI dikunyah sehingga hancur sepenuhnya sebelum ditelan untuk mempercepatkan peneutralan asid hidroklorik.',
+          EN: 'Tablets MUST be chewed completely into fine particles to maximize the chemical reaction in neutralizing gastric acid.',
+          ZH: '药片在吞咽前必须完全嚼碎，以便药剂粉末快速覆盖胃壁中和胃酸，达到最佳缓痛效果。'
+        },
+        timing: { BM: 'Sebelum Makan (1 Jam)', EN: '1 Hour Before Food', ZH: '饭前 1 小时' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      },
+      {
+        id: 'esomeprazole',
+        category: 'Pencernaan',
+        categoryKey: 'Pencernaan',
+        urgency: { BM: 'Sedang', EN: 'Moderate', ZH: '中度' },
+        urgencyColor: 'bg-amber-100 text-amber-900 border border-amber-300',
+        name: {
+          BM: 'Esomeprazole (Ubat Sekatan Asid Perut PPI)',
+          EN: 'Esomeprazole (Proton Pump Inhibitor for Gerd)',
+          ZH: '埃索美拉唑 / Esomeprazole (胃酸质子泵抑制剂)'
+        },
+        symptom: {
+          BM: 'Asid reflux teruk (GERD), ulser bahagian perut (gastric ulcer), atau kesakitan ulu hati kronik.',
+          EN: 'Severe acid reflux (GERD), chronic gastric or duodenal ulcers, or esophagus burn.',
+          ZH: '顽固性胃酸倒流 (GERD)、胃溃疡、以及长期的食道灼热刺痛。'
+        },
+        medication: {
+          BM: 'Esomeprazole 20mg / 40mg (cth: Nexium)',
+          EN: 'Esomeprazole 20mg / 40mg (e.g., Nexium)',
+          ZH: '埃索美拉唑 20毫克 / 40毫克 (例如：Nexium)'
+        },
+        dosage: {
+          BM: '1 biji sehari (20mg atau 40mg) sekurang-kurangnya 1 jam sebelum sarapan pagi semasa perut kosong.',
+          EN: '1 tablet daily (20mg or 40mg) taken at least 1 hour before breakfast on an empty stomach.',
+          ZH: '每日一次，每次 1 片 (20mg 或 40mg)，至少在早餐前 1 小时空腹服用。'
+        },
+        tips: {
+          BM: 'Ubat ini bertindak menyekat pam asid dari kelenjar perut. Telan ubat sepenuhnya secara utuh, jangan sekali-kali dikunyah.',
+          EN: 'Works by blocking proton pumps at gastric parietal cells. Swallow whole with water; never crush or chew.',
+          ZH: '本药是通过阻断胃壁细胞 of the 酸泵发挥作用。请配水整片吞服，严禁嚼碎或压碎，否则会破坏肠溶衣。'
+        },
+        timing: { BM: 'Sebelum Makan (Perut Kosong)', EN: 'Before Food (Empty Stomach)', ZH: '空腹 / 饭前' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      },
+      {
+        id: 'anarex',
+        category: 'Saraf / Otot',
+        categoryKey: 'SarafOtot',
+        urgency: { BM: 'Sedang', EN: 'Moderate', ZH: '中度' },
+        urgencyColor: 'bg-amber-100 text-amber-900 border border-amber-300',
+        name: {
+          BM: 'Anarex (Ubat Reda Ketegangan & Kejang Otot)',
+          EN: 'Anarex (Skeletal Muscle Relaxant & Analgesic)',
+          ZH: 'Anarex (肌肉松弛与镇痛配方)'
+        },
+        symptom: {
+          BM: 'Kejang otot belakang pinggang, sakit leher kaku, ketegangan sendi fizikal, atau tension headache berkaitan saraf.',
+          EN: 'Skeletal muscle strain, stiff locked neck, chronic low back spasms, or tension headaches from muscle stiffness.',
+          ZH: '腰部肌肉痉挛绞痛、颈部僵硬落枕、物理性关节肌肉扭伤或紧张性肌肉头痛。'
+        },
+        medication: {
+          BM: 'Anarex Tablet (Paracetamol 325mg + Orphenadrine Citrate 35mg)',
+          EN: 'Anarex Tablet (Paracetamol 325mg + Orphenadrine Citrate 35mg)',
+          ZH: 'Anarex 复合片剂 (对乙酰氨基酚 325mg + 奥芬那君 35mg)'
+        },
+        dosage: {
+          BM: '1-2 biji, 3 kali sehari diambil SELEPAS makan.',
+          EN: '1-2 tablets, 3 times daily taken strictly AFTER meals.',
+          ZH: '每日三次，每次 1-2 片，务必在饭后服用。'
+        },
+        tips: {
+          BM: 'Bahan Orphenadrine boleh menyebabkan kesan mengantuk yang ketara. JANGAN memandu atau mengendalikan mesin berbahaya.',
+          EN: 'The active Orphenadrine Citrate causes moderate to strong drowsiness. Avoid driving or operating machinery.',
+          ZH: '所含成分奥芬那君会产生明显的嗜睡感。服药后严禁驾驶车辆或操作精密、高危机械。'
+        },
+        timing: { BM: 'Selepas Makan', EN: 'After Food', ZH: '饭后' },
+        drowsy: { BM: 'Mengantuk', EN: 'Drowsy', ZH: '有明显静定/嗜睡感' }
+      },
+      {
+        id: 'viagra',
+        category: 'Sistemik / Umum',
+        categoryKey: 'Sistemik',
+        urgency: { BM: 'Sedang', EN: 'Moderate', ZH: '中度' },
+        urgencyColor: 'bg-amber-100 text-amber-900 border border-amber-300',
+        name: {
+          BM: 'Sildenafil / Viagra (Fungsi Kelaki-lakian)',
+          EN: 'Sildenafil / Viagra (PDE5 Inhibitor for ED)',
+          ZH: '西地那非 / 万艾可 / 伟哥 (Viagra)'
+        },
+        symptom: {
+          BM: 'Masalah erectile dysfunction (mati pucuk) atau memerlukan rawatan peningkatan aliran darah ke pelvis lelaki.',
+          EN: 'Erectile dysfunction or ED clinical requirements.',
+          ZH: '男性勃起功能障碍 (阳痿) 或临床需要增加盆腔局部的血液循环。'
+        },
+        medication: {
+          BM: 'Sildenafil 50mg / 100mg (cth: Viagra, Kamagra)',
+          EN: 'Sildenafil 50mg / 100mg (e.g., Viagra, Kamagra)',
+          ZH: '西地那非 50毫克 / 100毫克 (例如：Viagra, 万艾可)'
+        },
+        dosage: {
+          BM: '50mg diambil 1 jam sebelum melakukan aktiviti intim kelamin. Maksimum sekali sehari.',
+          EN: '50mg taken approximately 1 hour before sexual activity. Maximum safe frequency is once daily.',
+          ZH: '进行性行为前约 1 小时服用 50mg。24小时内最多只可服用一次。'
+        },
+        tips: {
+          BM: 'Dilarang keras diambil bersama ubat nitrat jantung (cth: GTN) kerana boleh merendahkan tekanan darah maut.',
+          EN: 'STRICTLY contraindicated with coronary nitrates as it causes life-threatening hypotension.',
+          ZH: '绝对禁止与硝酸酯类药物 同服，否则会导致严重的致命性血压骤降。'
+        },
+        timing: { BM: 'Sebelum Aktiviti (Perut Kosong lebih baik)', EN: 'Before Activity (Empty Stomach preferred)', ZH: '活动前（空腹效果更佳）' },
+        drowsy: { BM: 'Tidak Mengantuk', EN: 'Non-Drowsy', ZH: '无静定/不打瞌睡' }
+      }
+    ];
+
+    const supplementDatabase = [
+      {
+        id: 'vit-a',
+        category: { BM: 'Mata', EN: 'Ocular', ZH: '眼部保健' },
+        concern: {
+          BM: 'Vitamin A (Kesihatan Mata & Sel Retina)',
+          EN: 'Vitamin A (Retinal & Vision Health)',
+          ZH: '维生素 A (视网膜与眼部健康)'
+        },
+        recommendation: {
+          BM: 'Vitamin A Palmitate / Beta-Karotena 5000 IU',
+          EN: 'Vitamin A Palmitate / Beta-Carotene 5000 IU',
+          ZH: '维生素 A 棕榈酸酯 / β-胡萝卜素 5000 IU'
+        },
+        role: {
+          BM: 'Membantu pembentukan rodopsin dalam sel retina untuk penglihatan malam yang optimum serta mengurangkan rabun malam dan mata kering.',
+          EN: 'Synthesizes rhodopsin in the retina for better dark adaptation and mitigates dry-eye syndrome effectively.',
+          ZH: '有助于视网膜感光细胞中视紫红质的合成，改善暗适应能力（夜间视力），并改善眼睛干涩。'
+        },
+        dosage: {
+          BM: '1 kapsul (5000 IU) sehari sekali selepas makan.',
+          EN: '1 softgel (5000 IU) once daily after food.',
+          ZH: '每日一次，每次 1 粒 (5000 IU)，饭后随餐服用。'
+        },
+        safety: {
+          BM: 'Ibu mengandung dilarang mengambil dos melebihi 10,000 IU kerana risiko kecacatan perkembangan janin.',
+          EN: 'Pregnant individuals should not exceed 10,000 IU due to potential risks of fetal development anomalies.',
+          ZH: '孕妇严禁过量服用（每日不可超过10,000 IU），高浓度具有致畸胎性风险。'
+        }
+      },
+      {
+        id: 'vit-b',
+        category: { BM: 'Saraf / Otot', EN: 'Nerve & Muscle', ZH: '神经/肌肉保健' },
+        concern: {
+          BM: 'Vitamin B-Complex (Kebas Saraf, Sel Saraf Rosak & Letih)',
+          EN: 'B-Complex with B1, B6, B12 (Peripheral Neuropathy & Low Energy)',
+          ZH: '维生素 B族 / B-Complex (改善手脚麻木与能量代谢)'
+        },
+        recommendation: {
+          BM: 'Vitamin B Neurotropik / B Complex Tinggi (cth: Neurobion)',
+          EN: 'Neurotropic Vitamin B Complex (e.g., Neurobion)',
+          ZH: '神经营养性复合维生素 B (例如：Neurobion)'
+        },
+        role: {
+          BM: 'Vitamin B1, B6, dan B12 bertindak memulihkan urat saraf yang rosak dan mengurangkan gejala sengal-sengal atau kebas jari.',
+          EN: 'Vitamin B1, B6, and B12 actively rebuild myelinated nerve sheaths and alleviate pins-and-needles feelings.',
+          ZH: '活性维生素 B1、B6 和 B12 能够促进受损周围神经纤维髓鞘 of the 修复，显著缓解手脚发麻。'
+        },
+        dosage: {
+          BM: '1 tablet sehari selepas sarapan pagi.',
+          EN: '1 tablet daily after breakfast.',
+          ZH: '每日一次，每次 1 片，在早餐后服用。'
+        },
+        safety: {
+          BM: 'Sesuai untuk individu diabetes. Pastikan minum banyak air kerana urin mungkin berubah warna menjadi kekuningan.',
+          EN: 'Perfect for diabetic individuals. Ensure adequate hydration; B-vitamins will naturally color urine bright yellow.',
+          ZH: '糖尿病手脚麻木者适用。尿液变黄为正常水溶性维生素B排泄现象，请多喝水。'
+        }
+      },
+      {
+        id: 'vit-c-zink',
+        category: { BM: 'Imun', EN: 'Immune', ZH: '免疫系统' },
+        concern: {
+          BM: 'Vitamin C & Zink (Sistem Imun & Pemulihan Luka)',
+          EN: 'Vitamin C & Zinc (Defense System & Skin Repair)',
+          ZH: '维生素 C 搭配 锌 (促进免疫与伤口愈合)'
+        },
+        recommendation: {
+          BM: 'Vitamin C 1000mg + Zinc 10mg (cth: Redoxon)',
+          EN: 'Vitamin C 1000mg + Zinc 10mg (e.g., Redoxon)',
+          ZH: '维生素 C 1000毫克 + 锌 10毫克 (例如：Redoxon 泡腾片)'
+        },
+        role: {
+          BM: 'Vitamin C mempercepatkan sel darah putih membasmi kuman, manakala Zink mempercepatkan penyembuhan tisu luka.',
+          EN: 'Vitamin C stimulates immune cell phagocytosis, while Zinc acts as a co-factor in collagen synthesis for tissue repair.',
+          ZH: '维生素 C 提升免疫细胞杀菌活性，锌则是胶原合成的辅酶，可显著加速体内或体表创口愈合。'
+        },
+        dosage: {
+          BM: '1 tablet larut air dibancuh dalam segelas air sejuk sehari selepas makan pagi.',
+          EN: '1 effervescent tablet dissolved in cold water daily after breakfast.',
+          ZH: '每日一次，每次 1 片泡腾片，溶于温冷水中饭后饮用。'
+        },
+        safety: {
+          BM: 'Vitamin C berasid. Pengidap gastrik sensitif dinasihatkan mengambil ubat ini selepas makan nasi.',
+          EN: 'Vitamin C is acidic. Sensitive individuals with gastritis are advised to consume strictly after meals.',
+          ZH: '维生素 C 呈酸性。胃溃疡或胃酸过多者，建议在吃饱饭后再饮用，切勿空腹服用。'
+        }
+      },
+      {
+        id: 'lysine-children',
+        category: { BM: 'Sistemik / Kanak-kanak', EN: 'Pediatric', ZH: '儿童营养' },
+        concern: {
+          BM: 'Lysine (Menambah Selera Makan Kanak-kanak)',
+          EN: 'L-Lysine (Pediatric Appetite & Growth Enhancer)',
+          ZH: '赖氨酸 / Lysine (改善偏食挑食、增进儿童食欲)'
+        },
+        recommendation: {
+          BM: 'Sirap L-Lysine bersama Multivitamin (cth: Appeton Lysine)',
+          EN: 'L-Lysine Syrup with Pediatric Multivitamins (e.g., Appeton Lysine)',
+          ZH: 'L-赖氨酸儿童多维生素糖浆 (例如：Appeton Lysine)'
+        },
+        role: {
+          BM: 'Asid amino Lysine membantu mengimbangkan penyerapan kalsium dan merangsang rembesan enzim penghadaman untuk selera makan anak.',
+          EN: 'L-Lysine is an essential amino acid that balances nutrient absorption and triggers growth-promoting metabolic pathways.',
+          ZH: '赖氨酸作为人体必需氨基酸，能显著刺激唾液及胃消化酶的分泌，改善厌食、增进食欲。'
+        },
+        dosage: {
+          BM: 'Kanak-kanak (2-12 tahun): 5ml sekali sehari selepas makan.',
+          EN: 'Children (2-12 years): 5ml once daily after meals.',
+          ZH: '2-12岁儿童：每日一次，每次 5毫升，饭后服用。'
+        },
+        safety: {
+          BM: 'Sangat selamat untuk tumbesaran kanak-kanak. Jangan melampaui sukatan mililiter (ml) pada botol.',
+          EN: 'Extremely safe. Use the standardized measuring spoon or syringe provided in the package.',
+          ZH: '对儿童极具安全性。请严格按照包装自带的刻度针筒或量勺量取，切勿盲目估算。'
+        }
+      },
+      {
+        id: 'collagen-t2',
+        category: { BM: 'Sendi', EN: 'Joints', ZH: '关节与软骨' },
+        concern: {
+          BM: 'Type 2 Collagen (Sakit Sendi Lutut & Haus Cecair)',
+          EN: 'Type 2 Collagen (Joint Friction & Knee Cartilage Loss)',
+          ZH: 'II 型胶原蛋白 / Collagen Type II (保护膝关节与软骨)'
+        },
+        recommendation: {
+          BM: 'Undenatured Type II Collagen (UC-II) 40mg',
+          EN: 'Undenatured Type II Collagen (UC-II) 40mg',
+          ZH: '非变性 II 型胶原蛋白 (UC-II) 40毫克'
+        },
+        role: {
+          BM: 'Membina semula kusyen kartilaj lutut yang haus akibat geseran, mengurangkan sengal sendi ketika solat atau menaiki tangga.',
+          EN: 'Specifically regenerates structural joint cartilage, cushioning bones and significantly easing load-bearing knee pain.',
+          ZH: '特异性修护与润滑关节，提升膝部活动度，预防软骨过度退化与骨摩擦。'
+        },
+        dosage: {
+          BM: '1 kapsul sekali sehari semasa perut kosong (sebelum tidur malam).',
+          EN: '1 capsule daily on an empty stomach (or right before bedtime).',
+          ZH: '每日一次，每次 1 粒（空腹或睡前服用效果最佳）。'
+        },
+        safety: {
+          BM: 'Kesan penyembuhan bermula selepas 30 hari penggunaan konsisten secara jangka panjang.',
+          EN: 'Therapeutic benefits typically surface after 30 days of daily consistent use.',
+          ZH: '通常在连续服用 30 天后，关节软骨开始显现改善，建议长期坚持。'
+        }
+      },
+      {
+        id: 'cordyceps',
+        category: { BM: 'Paru-paru', EN: 'Lung & Stamina', ZH: '肺部与耐力' },
+        concern: {
+          BM: 'Cordyceps (Sistem Pernafasan & Stamina Tubuh)',
+          EN: 'Cordyceps Sinensis (Respiratory Flow & ATP Energy Booster)',
+          ZH: '冬虫夏草 / Cordyceps (增强免疫、保肺益肾、提神耐力)'
+        },
+        recommendation: {
+          BM: 'Ekstrak Cordyceps Standard (cth: Cordyceps Gold)',
+          EN: 'Standardized Cordyceps Extract Capsules',
+          ZH: '高纯度冬虫夏草菌丝体提取物胶囊'
+        },
+        role: {
+          BM: 'Meningkatkan penyerapan oksigen dalam paru-paru, meluaskan bronkiol udara untuk pesakit asma, dan meningkatkan tenaga selular (ATP).',
+          EN: 'Enhances pulmonary oxygen efficiency, dilates bronchioles for easier asthma air flow, and spikes overall physical stamina.',
+          ZH: '提高肺部对氧气的利用率，扩张支气管以辅助改善哮喘，并显著提升细胞线粒体能量 (ATP)。'
+        },
+        dosage: {
+          BM: '1-2 kapsul sehari selepas makan pagi.',
+          EN: '1-2 capsules daily after breakfast.',
+          ZH: '每日一次，每次 1-2 粒，早餐后服用。'
+        },
+        safety: {
+          BM: 'Boleh menyebabkan peningkatan aliran tenaga. Tidak disyorkan diambil lewat malam untuk mengelakkan susah tidur.',
+          EN: 'Natural metabolic enhancer. Avoid taking late at night to prevent sleep cycle interruption.',
+          ZH: '属于温补中药。不建议在深夜服用，以防精神过振影响正常睡眠。'
+        }
+      },
+      {
+        id: 'tiger-milk-mushroom',
+        category: { BM: 'Paru-paru', EN: 'Lung Care', ZH: '肺部健康 / 止咳' },
+        concern: {
+          BM: 'Cendawan Susu Harimau (Batuk Kronik, Asma & Resdung)',
+          EN: 'Tiger Milk Mushroom (Chronic Airway Cough & Asthma Relief)',
+          ZH: '虎乳芝 / 澳洲核菇 / Cendawan Susu Harimau (深层清肺止咳)'
+        },
+        recommendation: {
+          BM: 'Ekstrak Sklerotium Cendawan Susu Harimau 500mg',
+          EN: 'Standardized Tiger Milk Mushroom Sclerotia Extract 500mg',
+          ZH: '标准化虎乳芝 500毫克 纯菌核提取物'
+        },
+        role: {
+          BM: 'Herba kebanggaan Malaysia yang melonggarkan kahak, merawat bengkak saluran pernafasan, dan menyembuhkan batuk berpanjangan.',
+          EN: 'Reduces respiratory swelling, thins stubborn mucus, repairs damaged alveolar cells, and halts long-standing chest coughs.',
+          ZH: '马来西亚国宝级草药，能有效减轻气道过敏红肿，稀释并排出顽痰，并深层修复受损肺部气泡。'
+        },
+        dosage: {
+          BM: '1-2 kapsul sekali sehari selepas sarapan pagi.',
+          EN: '1-2 capsules once daily after breakfast.',
+          ZH: '每日 1 次，每次 1-2 粒，早餐后服用。'
+        },
+        safety: {
+          BM: 'Sangat semulajadi dan bebas steroid. Ambil sekurang-kurangnya 3 mudan untuk keberkesanan rawatan bronkial sepenuhnya.',
+          EN: 'Completely organic and steroid-free. Suggested therapy duration is 3 months for full bronco-pulmonary restoration.',
+          ZH: '100% 纯天然、无激素添加。建议连续服用 3 个月以上，以达到深层调理气道支气管的效果。'
+        }
+      },
+      {
+        id: 'astaxanthin',
+        category: { BM: 'Kulit', EN: 'Skin & Aging', ZH: '皮肤 / 强效抗氧化' },
+        concern: {
+          BM: 'Astaxanthin (Antioksidan Kuat / Awet Muda & Kulit)',
+          EN: 'Astaxanthin (Ultimate Antioxidant for Skin & Eye Health)',
+          ZH: '虾青素 / Astaxanthin (超级抗氧化、抗衰老、护肤)'
+        },
+        recommendation: {
+          BM: 'Ekstrak Algae Astaxanthin Semulajadi 4mg - 6mg',
+          EN: 'Natural Microalgae Astaxanthin 4mg - 6mg',
+          ZH: '天然雨生红球藻虾青素 4毫克 - 6毫克'
+        },
+        role: {
+          BM: 'Melindungi sel kulit daripada kedutan akibat sinaran UV matahari. Kuasa antioksidan 6000 kali lebih kuat daripada Vitamin C.',
+          EN: 'Protects dermal layers from UV-induced aging, increases skin elasticity, and boasts an antioxidant yield 6000x of Vitamin C.',
+          ZH: '清除自由基，防止紫外线造成的皮肤老化与皱纹。其抗氧化清除率是维生素 C 的 6000 倍。'
+        },
+        dosage: {
+          BM: '1 kapsul (4mg atau 6mg) sehari sekali bersama sajian makanan yang berminyak sihat.',
+          EN: '1 softgel daily immediately with a meal containing dietary fats to ensure absorption.',
+          ZH: '每日一次，每次 1 粒，随含有油脂的膳食服用。'
+        },
+        safety: {
+          BM: 'Boleh menyebabkan najis bertukar sedikit kemerahan secara normal kerana pigmen merah algae semulajadi.',
+          EN: 'Perfect for skin-glow regimens. May naturally cause slightly reddish stools due to its intense algal pigment.',
+          ZH: '溶于油脂。大便颜色可能因天然红球藻红色素排泄而呈微红色，属于正常现象。'
+        }
+      },
+      {
+        id: 'fish-oil-omega',
+        category: { BM: 'Jantung', EN: 'Cardiovascular', ZH: '心血管保健' },
+        concern: {
+          BM: 'Fish Oil (Minyak Ikan Omega-3 / Jantung, Otak & Mata)',
+          EN: 'Fish Oil (Omega-3 EPA & DHA / Cholesterol & Joint Glide)',
+          ZH: '深海鱼油 (Omega-3 / 降三高、润滑关节)'
+        },
+        recommendation: {
+          BM: 'Minyak Ikan Pekat 1000mg (mengandungi EPA 500mg, DHA 250mg)',
+          EN: 'Concentrated Deep Sea Fish Oil 1000mg (EPA 500mg, DHA 250mg)',
+          ZH: '高浓度深海鱼油 1000毫克 (含超高 EPA 500mg, DHA 250mg)'
+        },
+        role: {
+          BM: 'EPA merendahkan trigliserida (kolesterol jahat), manakala DHA menyokong kelancaran saraf otak serta kesihatan makula mata.',
+          EN: 'EPA lowers lipid triglycerides and acts as a joint-glide anti-inflammatory. DHA fosters sharp neuronal signaling and retinal function.',
+          ZH: 'EPA 有效清除血管内的甘油三酯并抑制血管排异；DHA 能够穿透血脑屏障，营养脑部神经细胞。'
+        },
+        dosage: {
+          BM: '1 kapsul gel lembut sehari bersama hidangan utama makanan.',
+          EN: '1-2 softgels daily with main fat-containing meals for maximum bioavailability.',
+          ZH: '每日 1-2 粒，随餐服用，以获得最大生物利用率。'
+        },
+        safety: {
+          BM: 'Sila maklumkan kepada doktor jika anda sedang menggunakan ubat pencair darah sebelum makan.',
+          EN: 'Consult your cardiologist prior to usage if taking prescription blood thinners.',
+          ZH: '如果您正在服用血液稀释药物，请在服药前咨询专业医师。'
+        }
+      }
+    ];
+
+    const uiTranslations = {
+      BM: {
+        disclaimer: "PENAFIAN: Portal ini bertujuan untuk TUJUAN PENDIDIKAN SAHAJA. Maklumat di sini tidak boleh menggantikan diagnosis atau rawatan perubatan profesional. Sila rujuk doktor bertauliah sebelum mengambil sebarang tindakan klinikal.",
+        title: "EduMedis AI",
+        subtitle: "Sistem Analisis Gejala & Farmakologi Pintar",
+        diag: "Diagnos AI",
+        dict: "Kamus Penyakit",
+        ing: "Sinergi Ubat",
+        vit: "Vitamin & Suplemen",
+        calc: "Kalkulator Dos",
+        market: "Pemasaran AI",
+        welcomeUser: "Mod Akses",
+        guestBadge: "Pelawat EduMedis (Tanpa Log Masuk)",
+
+        // General Common Labels
+        gejalaUtamaLabel: "GEJALA UTAMA:",
+        cadanganZatLabel: "CADANGAN ZAT / UBAT:",
+        searchPlaceholder: "Cari nama penyakit atau ubat...",
+        masaMakanLabel: "Masa Makan:",
+        tahapMengantukLabel: "Kesan Mengantuk:",
+        detailBtn: "Papar Butiran",
+        searchBtn: "Cari",
+
+        // Diagnos AI Tab
+        diagnosTitle: "Penganalisis Simptom AI",
+        diagnosSubtitle: "Huraikan gejala fizikal anda secara bebas untuk menganalisis kebarangkalian penyakit.",
+        promptLabel: "Huraian Gejala Secara Bebas (Symptom Description)",
+        promptPlaceholder: "Contoh: Saya berasa pening kepala, demam panas bermula malam tadi, and sakit tekak apabila menelan makanan...",
+        promptHint: "Petunjuk: Masukkan simptom utama secara terperinci untuk ketepatan analisis.",
+        durationLabel: "Tempoh Gejala Berlarutan",
+        durationOption1: "Hari Pertama (Baru Bermula)",
+        durationOption2: "2 - 3 Hari",
+        durationOption3: "4 - 5 Hari",
+        durationOption4: "Lebih 1 Minggu",
+        btnAnalyze: "Mula Analisis AI Pintar 🤖",
+        analyzing: "Sistem Sedang Menjana Analisis...",
+        summaryLabel: "Rumusan Keseluruhan Keadaan",
+        probLabel: "Kemungkinan Penyakit & Kebarangkalian",
+        reasonLabel: "Sebab / Justifikasi Klinikal",
+        solLabel: "Cadangan Rawatan Awal & Solusi",
+        redFlagLabel: "AMARAN SERIUS (Sila Dapatkan Bantuan Segera!)",
+        waitingDesc: "Menanti Deskripsi Gejala Anda",
+        waitingDescSubtitle: "Isi borang di sebelah kiri dan klik butang analisis untuk memaparkan visual.",
+
+        // Kamus Penyakit Tab
+        dictTitle: "Kamus Penyakit Tempatan & AI",
+        dictSubtitle: "Cari maklumat perubatan sedia ada atau gunakan enjin AI untuk menjana profil baru secara langsung.",
+        catLabel: "Kategori Tapis:",
+        btnTriggerAIQuick: "Jana Profil Penyakit dengan AI 🤖",
+        modalSymptom: "Simptom & Gejala Utama",
+        modalMed: "Ubat & Bahan Aktif Disyorkan",
+        modalMedDosage: "Dos Standard & Cara Pengambilan",
+        modalTips: "Tips Penjagaan & Kesihatan",
+        modalClose: "Tutup",
+        aiGeneratedBadge: "Profil ini dijana secara pintar menggunakan model kecerdasan buatan EduMedis AI.",
+
+        // Bahan Aktif Synergy Tab
+        ingTitle: "Analisis Sinergi Bahan Aktif",
+        ingSubtitle: "Masukkan beberapa bahan aktif (ubat) untuk menganalisis keselamatan gabungan serta interaksi ubat.",
+        ingAddBtn: "Tambah Bahan Aktif",
+        ingPlaceholder: "Bahan Aktif",
+        btnAnalyzeIng: "Analisis Sinergi & Interaksi Ubat 🧪",
+        analyzingIng: "Sedang Menganalisis Interaksi...",
+        synergyStatus: "Status Sinergi",
+        synergySafe: "SELAMAT DIGABUNGKAN",
+        synergyCaution: "SILA BERWASPADA / CAUTION",
+        synergyHazard: "BAHAYA / JANGAN GABUNGKAN",
+        synergySummary: "Ringkasan Interaksi",
+        synergyBenefits: "Manfaat Gabungan",
+        synergyRisks: "Risiko / Kesan Sampingan",
+        synergyRec: "Saranan Ahli Farmasi",
+        noIngs: "Sila tambahkan sekurang-kurangnya dua bahan aktif untuk memulakan analisis.",
+
+        // Vitamin Tab
+        vitTitle: "Katalog Vitamin & Suplemen Pintar",
+        vitSubtitle: "Ketahui panduan suplemen kesihatan dan keselamatan pengambilannya.",
+        supRecom: "CADANGAN SUPLEMEN:",
+        supRole: "PERANAN UTAMA:",
+        supSafety: "FAKTOR KESELAMATAN:",
+
+        // Kalkulator Tab
+        calcTitle: "Kalkulator Dos Bersepadu",
+        calcSubtitle: "Kira anggaran dos cecair Paracetamol mengikut berat badan, serta cadangan ubat gejala biasa mengikut umur.",
+        paracetamolHeader: "Kalkulator Dos Paracetamol (Berdasarkan Berat Badan)",
+        weightLabel: "Berat Badan Kanak-Kanak / Pesakit (kg):",
+        weightPlaceholder: "Contoh: 12.5",
+        btnCalc: "Kira Dos Optimum",
+        btnReset: "Set Semula",
+        calcResultTitle: "Keputusan Pengiraan Dos Paracetamol (Berat: ",
+        singleDose: "Dos Sekali Pengambilan",
+        singleDoseDesc: "Boleh diambil setiap 4 hingga 6 jam jika perlu (Maksimum 4 kali sehari).",
+        maxDailyDose: "Had Maksimum Sehari",
+        maxDailyDoseDesc: "Jangan melebihi had ini bagi mengelakkan bebanan berlebihan pada organ hati.",
+        syrupTitle: "Cadangan Isipadu Mengikut Jenis Kepekatan Botol:",
+        syrup120: "Sirap Kepekatan 120mg/5ml (Botol Biasa Kanak-kanak):",
+        syrup250: "Sirap Kepekatan 250mg/5ml (Botol Kekuatan Tinggi):",
+        warningTitle: "Peringatan Penting",
+        warningContent: "Pastikan anda memeriksa botol fizikal ubat untuk mengenal pasti kepekatan miligram (mg) sebelum memberikan sukatan mililiter (ml) kepada pesakit.",
+
+        otherMedsHeader: "Kalkulator Dos Ubat Cecair Berdasarkan Umur",
+        ageLabel: "Masukkan Umur Pesakit (Tahun):",
+        ageOption1: "Pilih Umur...",
+        ageOption2: "Kanak-kanak (6 Bulan - 2 Tahun)",
+        ageOption3: "Kanak-kanak (2 Tahun - 6 Tahun)",
+        ageOption4: "Kanak-kanak (6 Tahun - 12 Tahun)",
+        ageOption5: "Dewasa / Remaja (12+ Tahun)",
+        medTypeLabel: "Pilih Jenis Gejala / Masalah:",
+        medType1: "Selesema / Alahan (Antihistamin)",
+        medType2: "Batuk Berkahak (Ekspektoran)",
+        medType3: "Sembelit (Laksatif)",
+        calcOtherResult: "Saranan Dos Umum Untuk Umur Ini:",
+
+        // Pemasaran AI Tab
+        marketTitle: "Analisis Formula & Strategi Jualan AI",
+        marketSubtitle: "Masukkan formula produk kesihatan yang ingin anda jual. AI akan merumuskan poin kelebihan produk yang mudah difahami dan skrip promosi berpengaruh.",
+        marketPlaceholder: "Contoh: Fish Oil 1000mg dengan EPA 500 DHA 300 digabungkan dengan Astaxanthin 4mg.",
+        marketPromptLabel: "Formulasi / Bahan Aktif Produk:",
+        btnAnalyzeMarket: "Jana Strategi Pemasaran AI 🚀",
+        marketBenefits: "Hujah Manfaat Utama (Penerangan Ringkas & Padat)",
+        marketIngredients: "Sains & Peranan Bahan Aktif (Penerangan Santai)",
+        marketPitch: "Skrip Pemasaran Berpengaruh (Gaya Santai & Menarik)",
+        marketTargetLabel: "🎯 BAGUS UNTUK:",
+        waitingMarket: "Menanti Formulasi Produk Anda",
+        waitingMarketSub: "Masukkan formulasi produk di sebelah kiri dan mulakan analisis jualan."
+      },
+      EN: {
+        disclaimer: "DISCLAIMER: This portal is for EDUCATIONAL PURPOSES ONLY. The information provided here should not replace professional medical diagnosis or treatment. Always consult a certified physician before taking clinical actions.",
+        title: "EduMedis AI",
+        subtitle: "Smart Symptom Analysis & Pharmacology System",
+        diag: "AI Diagnosis",
+        dict: "Disease Dictionary",
+        ing: "Drug Synergy",
+        vit: "Vitamins & Supplements",
+        calc: "Dosage Calculator",
+        market: "Marketing AI",
+        welcomeUser: "Access Mode",
+        guestBadge: "EduMedis Guest (No Login Required)",
+
+        // General Common Labels
+        gejalaUtamaLabel: "KEY SYMPTOMS:",
+        cadanganZatLabel: "RECOMMENDED NUTRIENTS / MEDS:",
+        searchPlaceholder: "Search disease names or drugs...",
+        masaMakanLabel: "Food Timing:",
+        tahapMengantukLabel: "Drowsiness Effect:",
+        detailBtn: "View Details",
+        searchBtn: "Search",
+
+        diagnosTitle: "AI Symptom Analyzer",
+        diagnosSubtitle: "Describe your physical symptoms to analyze the likelihood of potential conditions.",
+        promptLabel: "Symptom Description",
+        promptPlaceholder: "Example: I have a mild headache, a sore throat when swallowing, and started running a fever last night...",
+        promptHint: "Tip: Enter detailed symptoms for higher accuracy in AI generation.",
+        durationLabel: "Symptom Duration",
+        durationOption1: "First Day (Just Started)",
+        durationOption2: "2 - 3 Days",
+        durationOption3: "4 - 5 Days",
+        durationOption4: "More than 1 Week",
+        btnAnalyze: "Analyze with AI 🤖",
+        analyzing: "System generating analysis report...",
+        summaryLabel: "Overall Clinical Summary",
+        probLabel: "Possible Conditions & Probabilities",
+        reasonLabel: "Clinical Reason / Justification",
+        solLabel: "First Aid & Suggested Treatments",
+        redFlagLabel: "CRITICAL RED FLAGS (Seek Immediate Care!)",
+        waitingDesc: "Awaiting Your Symptom Description",
+        waitingDescSubtitle: "Please fill out the form on the left and trigger the analyzer to load.",
+
+        dictTitle: "Disease Dictionary & AI Search",
+        dictSubtitle: "Browse current databases or dynamically trigger AI to generate fresh clinical profiles.",
+        catLabel: "Filter Category:",
+        btnTriggerAIQuick: "Generate Disease Profile with AI 🤖",
+        modalSymptom: "Key Symptoms & Signs",
+        modalMed: "Recommended Medication / Active Ingredients",
+        modalMedDosage: "Standard Dosage & Instructions",
+        modalTips: "Care Tips & Wellness Guidance",
+        modalClose: "Close",
+        aiGeneratedBadge: "This profile was dynamically generated via the EduMedis AI system.",
+
+        ingTitle: "Active Ingredients Synergy Analysis",
+        ingSubtitle: "Enter multiple active ingredients to evaluate safety, synergies, and potential interactions.",
+        ingAddBtn: "Add Ingredient Field",
+        ingPlaceholder: "Active Ingredient",
+        btnAnalyzeIng: "Analyze Active Interaction 🧪",
+        analyzingIng: "Analyzing compound synergy...",
+        synergyStatus: "Synergy Status",
+        synergySafe: "SAFE TO COMBINE",
+        synergyCaution: "USE WITH CAUTION",
+        synergyHazard: "HAZARDOUS / DO NOT COMBINE",
+        synergySummary: "Interaction Summary",
+        synergyBenefits: "Synergistic Benefits",
+        synergyRisks: "Risks & Side Effects",
+        synergyRec: "Pharmacist Recommendation",
+        noIngs: "Please add at least two active ingredients to perform synergy lookup.",
+
+        vitTitle: "Vitamins & Supplements Catalog",
+        vitSubtitle: "Examine health supplement safety guidance and dietary uses.",
+        supRecom: "RECOMMENDED SUPPLEMENT:",
+        supRole: "MAIN DIETARY ROLE:",
+        supSafety: "SAFETY FACTORS:",
+
+        calcTitle: "Integrated Dosage Calculator",
+        calcSubtitle: "Calculate accurate fluid Paracetamol dosing based on body weight, alongside other typical symptom remedies.",
+        paracetamolHeader: "Paracetamol Dosage Calculator (Weight-Based)",
+        weightLabel: "Patient / Child Body Weight (kg):",
+        weightPlaceholder: "Example: 12.5",
+        btnCalc: "Calculate Optimal Dose",
+        btnReset: "Reset",
+        calcResultTitle: "Calculated Paracetamol Dosage (Weight: ",
+        singleDose: "Single Dose Measurement",
+        singleDoseDesc: "May be taken every 4 to 6 hours as needed (Maximum 4 times a day).",
+        maxDailyDose: "Maximum Daily Limit",
+        maxDailyDoseDesc: "Do not exceed this limit to avoid severe hepatic load or damage.",
+        syrupTitle: "Liquid Syrup Conversions by Bottle Strength:",
+        syrup120: "Syrup Strength 120mg/5ml (Standard Pediatric Strength):",
+        syrup250: "Syrup Strength 250mg/5ml (High Strength):",
+        warningTitle: "Crucial Clinical Warning",
+        warningContent: "Always double-check the packaging concentration (mg per 5ml) before measuring the exact liquid milliliters (ml) for the patient.",
+
+        otherMedsHeader: "Liquid Dosage Calculator Based on Age Range",
+        ageLabel: "Enter Patient Age (Years):",
+        ageOption1: "Select Age...",
+        ageOption2: "Infant (6 Months - 2 Years)",
+        ageOption3: "Toddler (2 Years - 6 Years)",
+        ageOption4: "Child (6 Years - 12 Years)",
+        ageOption5: "Adult / Adolescent (12+ Years)",
+        medTypeLabel: "Select Symptom Type:",
+        medType1: "Cold / Allergy (Antihistamine)",
+        medType2: "Productive Cough (Expectoration)",
+        medType3: "Constipation (Laxative)",
+        calcOtherResult: "Standard Dosage Recommendations for this Age Range:",
+
+        // Pemasaran AI
+        marketTitle: "AI Product Marketing Analysis Engine",
+        marketSubtitle: "Input your wellness product's formulation. AI will generate simple point-by-point benefits, target focus (e.g., skin, heart), and a powerful retail pitch.",
+        marketPlaceholder: "Example: Fish Oil 1000mg with EPA 500 DHA 300 combined with Astaxanthin 4mg.",
+        marketPromptLabel: "Product Formulation Details:",
+        btnAnalyzeMarket: "Generate AI Marketing Strategy 🚀",
+        marketBenefits: "Core Benefits Framework (Point-by-Point)",
+        marketIngredients: "Active Ingredient Science (Simple Language)",
+        marketPitch: "Compelling Sales Pitch Copy",
+        marketTargetLabel: "🎯 BEST FOR:",
+        waitingMarket: "Awaiting Formulation Details",
+        waitingMarketSub: "Provide your health product active ingredients on the left to synthesize selling points."
+      },
+      ZH: {
+        disclaimer: "免责声明：本系统仅供教育与学术研究目的。此处提供的信息不能代替专业的医疗诊断、建议或治疗。在采取任何临床行动之前，请务必咨询合格的医生。",
+        title: "EduMedis AI",
+        subtitle: "智能症状与药理学科普系统",
+        diag: "AI 诊断评估",
+        dict: "疾病百科",
+        ing: "合用协同",
+        vit: "维生素与补充剂",
+        calc: "剂量计算器",
+        market: "AI 营销助手",
+        welcomeUser: "访问状态",
+        guestBadge: "EduMedis 访客 (无需登录)",
+
+        // General Common Labels
+        gejalaUtamaLabel: "主要症状:",
+        cadanganZatLabel: "建议药物/活性成分:",
+        searchPlaceholder: "输入疾病名称或药品成分...",
+        masaMakanLabel: "服用时间:",
+        tahapMengantukLabel: "静定副作用:",
+        detailBtn: "查看详情",
+        searchBtn: "搜索",
+
+        diagnosTitle: "AI 智能症状分析仪",
+        diagnosSubtitle: "请描述您的身体不适症状，由AI深度分析并评估可能的疾病概率。",
+        promptLabel: "病症表现详细描述 (Symptom Prompt)",
+        promptPlaceholder: "例如：我喉咙干痒并伴有刺痛感，昨晚开始发烧，咽下食物时喉咙特别疼痛...",
+        promptHint: "提示：详尽地输入主诉症状可显著提升AI模型的推断准确度。",
+        durationLabel: "症状已持续时间",
+        durationOption1: "第1天 (刚开始发生)",
+        durationOption2: "2 - 3 天",
+        durationOption3: "4 - 5 天",
+        durationOption4: "超过 1 周",
+        btnAnalyze: "启动智能 AI 分析 🤖",
+        analyzing: "系统正在生成临床分析报告...",
+        summaryLabel: "综合病情总结",
+        probLabel: "可能引发的病症与评估概率",
+        reasonLabel: "临床诊断原因及逻辑",
+        solLabel: "初始急救措施与用药推荐",
+        redFlagLabel: "重症红色警报 (请立即寻求急救！)",
+        waitingDesc: "等待输入您的临床病症",
+        waitingDescSubtitle: "请在左侧填写症状描述，并触发智能分析引擎来生成结果。",
+
+        dictTitle: "疾病词典与 AI 搜索",
+        dictSubtitle: "查询本地已缓存的病理数据，或调取AI实时生成全新的医学科普卡片。",
+        catLabel: "类别筛选:",
+        btnTriggerAIQuick: "使用 AI 立即生成全新疾病卡 🤖",
+        modalSymptom: "主要症状与临床指征",
+        modalMed: "建议使用药物及活性成分",
+        modalMedDosage: "标准用量与服用方法",
+        modalTips: "日常护理与健康建议",
+        modalClose: "关闭",
+        aiGeneratedBadge: "此病症档案由 EduMedis AI 决策引擎动态生成，仅供科学参考。",
+
+        ingTitle: "活性成分联合用药协同评估",
+        ingSubtitle: "添加多种药物活性成分（如扑热息痛与布洛芬等），由AI分析合用时的安全和协同风险。",
+        ingAddBtn: "添加成分字段",
+        ingPlaceholder: "化学成分 / 活性成分",
+        btnAnalyzeIng: "分析用药协同与反应 🧪",
+        analyzingIng: "正在评估成分分子协同机制...",
+        synergyStatus: "协同安全评级",
+        synergySafe: "安全、可联合使用",
+        synergyCaution: "谨慎合用 (密切观察潜在副反应)",
+        synergyHazard: "高危禁忌 (严禁联合使用)",
+        synergySummary: "药物交互总结",
+        synergyBenefits: "合用的协同益处",
+        synergyRisks: "伴随的副反应与毒性风险",
+        synergyRec: "药剂师专业建议",
+        noIngs: "请添加至少两种不同的活性成分以启动协同检测机制。",
+
+        vitTitle: "维生素与膳食补充剂指南",
+        vitSubtitle: "查看常见健康营养物的膳食作用与安全服用准则。",
+        supRecom: "推荐补充剂:",
+        supRole: "主要膳食角色:",
+        supSafety: "服用安全准则:",
+
+        calcTitle: "综合剂量计算器",
+        calcSubtitle: "根据患者体重推算安全的扑热息痛液体剂量，并提供常见普通病症的药物服用建议。",
+        paracetamolHeader: "扑热息痛液体剂量计算 (基于体重)",
+        weightLabel: "患者 / 儿童体重 (kg):",
+        weightPlaceholder: "例如: 12.5",
+        btnCalc: "推算安全剂量",
+        btnReset: "重置",
+        calcResultTitle: "推算的扑热息痛剂量 (体重: ",
+        singleDose: "单次安全给药量",
+        singleDoseDesc: "如有需要可每4至6小时服用一次 (24小时内最多给药4次)。",
+        maxDailyDose: "每日累计最高极限量",
+        maxDailyDoseDesc: "严禁超过此每日总量，以免引发严重的肝毒性反应。",
+        syrupTitle: "匹配不同液体浓度瓶装的服用毫升数:",
+        syrup120: "浓度为 120mg/5ml (标准儿童退烧药瓶) 给药量:",
+        syrup250: "浓度为 250mg/5ml (高浓度退烧药瓶) 给药量:",
+        warningTitle: "严格临床安全警示",
+        warningContent: "给药前请务必确认瓶身标识 of the 精确浓度（如 120mg/5ml 或 250mg/5ml），严禁盲目按毫升数直接喂药。",
+
+        otherMedsHeader: "根据年龄划分的液体给药量计算",
+        ageLabel: "输入患者年龄 (岁)：",
+        ageOption1: "选择年龄...",
+        ageOption2: "婴儿 (6个月 - 2岁)",
+        ageOption3: "幼儿 (2岁 - 6岁)",
+        ageOption4: "少儿 (6岁 - 12岁)",
+        ageOption5: "成人及青少年 (12岁以上)",
+        medTypeLabel: "选择不适症状类型:",
+        medType1: "伤风过敏 (抗组胺类药物)",
+        medType2: "湿性咳嗽 (排痰祛痰剂)",
+        medType3: "便秘不适 (渗透性缓泻剂)",
+        calcOtherResult: "该年龄组之常规建议标准用量:",
+
+        // Pemasaran AI
+        marketTitle: "AI 科学营销推介系统",
+        marketSubtitle: "输入健康产品活性成分与配方，快速合成易懂重点利益、针对方向 (如皮肤、眼睛) 以及销售话术。",
+        marketPromptLabel: "健康产品配方信息：",
+        marketPlaceholder: "例如：深海鱼油 1000毫克（含 EPA 500, DHA 300）搭配 虾青素 4毫克。",
+        btnAnalyzeMarket: "合成科学营销策略 🚀",
+        marketBenefits: "核心利益框架 (条理化重点)",
+        marketIngredients: "活性成分机制 (浅显白话解释)",
+        marketPitch: "高转化推介话术 (亲和易懂)",
+        marketTargetLabel: "🎯 核心适用于:",
+        waitingMarket: "等待输入产品配方",
+        waitingMarketSub: "请在左侧表单中输入保健品成分配方，以调取医学营销AI合成销售推介方案。"
+      }
+    };
+
+    const dosageRules = {
+      Paracetamol: { weightBased: true },
+      Cetirizine: {
+        infant: { BM: "Sila rujuk doktor. Antihistamin generasi kedua biasanya tidak diberikan kepada bayi di bawah 2 tahun tanpa preskripsi.", EN: "Consult physician. Second-gen antihistamines are generally avoided under 2 years unless strictly prescribed.", ZH: "请咨询医师。未经处方，不建议2岁以下婴儿服用第二代抗组胺药。" },
+        toddler: { BM: "2.5ml sekali sehari. Maksimum 5ml sehari jika perlu. CPM menyebabkan mengantuk.", EN: "2.5ml once daily. Maximum 5ml daily if required. CPM causes drowsiness.", ZH: "每日一次，每次 2.5ml。根据需要，每日最多 5ml。可能产生静定感。" },
+        child: { BM: "5ml hingga 10ml sekali sehari mengikut alahan.", EN: "5ml to 10ml once daily depending on symptoms.", ZH: "每日一次，每次 5ml 至 10ml，根据过敏程度调整。" },
+        adult: { BM: "10ml sirap sekali sehari atau 1 tablet (10mg) sekali sehari.", EN: "10ml syrup once daily or 1 tablet (10mg) once daily.", ZH: "每日一次，每次 10ml 糖浆或 1 片 (10mg) 片剂。" }
+      },
+      Desloratadine: {
+        infant: { BM: "Sila rujuk pakar pediatrik sebelum memulakan ubat ini.", EN: "Please consult a pediatrician prior to starting desloratadine.", ZH: "请先咨询儿科专家。" },
+        toddler: { BM: "2.5ml sekali sehari (Kekuatan standard sirap: 0.5mg/ml).", EN: "2.5ml once daily (Standard syrup strength: 0.5mg/ml).", ZH: "每日一次，每次 2.5ml（标准糖浆浓度：0.5mg/ml）。" },
+        child: { BM: "5ml sekali sehari. Bertindak lama & kurang kesan mengantuk.", EN: "5ml once daily. Long acting & less sedating.", ZH: "每日一次，每次 5ml。此药药效长且极少引起瞌睡。" },
+        adult: { BM: "10ml sekali sehari ATAU 1 tablet Aerius (5mg) sekali sehari.", EN: "10ml once daily OR 1 tablet (5mg) once daily.", ZH: "每日一次，每次 10ml 或 1 片 Aerius (5mg)。" }
+      },
+      Lactulose: {
+        infant: { BM: "2.5ml hingga 5ml sekali sehari bersama air mencukupi.", EN: "2.5ml to 5ml once daily. Ensure good hydration.", ZH: "每日一次，每次 2.5ml 至 5ml。确保水分补充充足。" },
+        toddler: { BM: "5ml hingga 10ml sekali sehari. Mengurangkan sembelit secara fisiologi.", EN: "5ml to 10ml once daily. Eases bowel movements physiologically.", ZH: "每日一次，每次 5ml 至 10ml。生理性缓解便秘。" },
+        child: { BM: "10ml hingga 15ml sekali sehari. Dos boleh diselaraskan semula.", EN: "10ml to 15ml once daily. Adjust based on stool texture.", ZH: "每日一次，每次 10ml 至 15ml。可根据大便质地适当调整。" },
+        adult: { BM: "15ml hingga 30ml sekali sehari. Ambil pagi semasa sarapan.", EN: "15ml to 30ml once daily. Best taken with breakfast.", ZH: "每日一次，每次 15ml 至 30ml。建议在早餐饮食时服用。" }
+      },
+      Iron: {
+        infant: { BM: "Gunakan titisan zat besi pediatrik khas (cth: Maltofer drops) di bawah pengawasan doktor sahaja.", EN: "Use specific pediatric iron drops under medical supervision only.", ZH: "须在医师指导下使用专用的儿科铁剂滴剂（如：Maltofer）。" },
+        toddler: { BM: "Iberet Folic cecair atau sirap zat besi ringan: 2.5ml sekali sehari selepas makan.", EN: "Iberet Liquid / mild iron syrup: 2.5ml once daily after meals.", ZH: "温和铁剂或复方液体铁：每日一次，饭后 2.5ml。" },
+        child: { BM: "5ml hingga 10ml sirap zat besi selepas makan. Jangan ambil bersama susu atau teh.", EN: "5ml to 10ml iron syrup after food. Avoid taking alongside milk or tea.", ZH: "饭后 5ml 至 10ml。切勿与牛奶、茶或咖啡同服，会阻碍吸收。" },
+        adult: { BM: "1 tablet Iberet Folic atau Sangobion sekali sehari sebelum makan (jika perut sensitif, ambil selepas makan).", EN: "1 tablet of Iberet Folic or Sangobion daily on empty stomach (or after food if stomach is sensitive).", ZH: "每日 1 片 Iberet Folic 或 Sangobion，空腹服用（胃部敏感者可饭后服）。" }
+      },
+      SyrupUmum: {
+        infant: { BM: "Kanak-kanak di bawah 2 tahun JANGAN diberikan sirap selesema/batuk komersial tanpa nasihet klinik.", EN: "Do NOT administer cold/cough syrups to infants under 2 without professional guidance.", ZH: "2岁以下婴儿切勿擅自喂食市售感冒和止咳糖浆，存在极大安全隐患。" },
+        toddler: { BM: "2.5ml setiap 6 hingga 8 jam jika perlu (cth: sirap CPM atau Bromhexine).", EN: "2.5ml every 6 to 8 hours as needed (e.g., CPM or Bromhexine syrup).", ZH: "如有需要，每6至8小时服用 2.5ml（例如：扑尔敏或溴己新糖浆）。" },
+        child: { BM: "5ml setiap 6 hingga 8 jam. Hadkan jumlah pengambilan mengikut gejala fizikal.", EN: "5ml every 6 to 8 hours. Control usage according to symptoms.", ZH: "如有需要，每6至8小时 5ml。根据不适症状严格控制用量。" },
+        adult: { BM: "10ml setiap 4 hingga 6 jam jika perlu. JANGAN ambil berlebihan.", EN: "10ml every 4 to 6 hours as needed. Do not exceed the maximum daily limit.", ZH: "如有需要，每4至6小时 10ml。请勿超过每日建议限量。" }
+      }
+    };
+
+    // ==========================================================
+    // 3. APP ELEMENT DEFINITION
+    // ==========================================================
+
+    function App() {
+      const [lang, setLang] = useState('BM'); // BM, EN, ZH
+      const [activeTab, setActiveTab] = useState('diagnos');
+
+      // Carian Terpisah (Spec Requirement 3)
+      const [dictSearchQuery, setDictSearchQuery] = useState('');
+      const [vitSearchQuery, setVitSearchQuery] = useState('');
+
+      const [selectedCategory, setSelectedCategory] = useState('Semua');
+      const [selectedDisease, setSelectedDisease] = useState(null);
+
+      const [dynamicDiseases, setDynamicDiseases] = useState([]);
+      const [isLoadingSearch, setIsLoadingSearch] = useState(false);
+      const [errorSearch, setErrorSearch] = useState('');
+
+      // Tab 1 States
+      const [symptomDescription, setSymptomDescription] = useState('');
+      const [durationDays, setDurationDays] = useState('Hari Pertama (Baru Bermula)');
+      const [diagnosticResult, setDiagnosticResult] = useState(null);
+      const [isLoadingDiagnostic, setIsLoadingDiagnostic] = useState(false);
+      const [errorDiagnostic, setErrorDiagnostic] = useState('');
+
+      // Tab 3 States (REBUILT CLEANLY - NO THEME STATE REFERENCE TO PREVENT WHITE BLANK SCREEN AT ALL COST)
+      const [ingredientsList, setIngredientsList] = useState(['', '']);
+      const [synergyResult, setSynergyResult] = useState(null);
+      const [isLoadingSynergy, setIsLoadingSynergy] = useState(false);
+      const [errorSynergy, setErrorSynergy] = useState('');
+
+      // Tab 5 States
+      const [selectedMedsType, setSelectedMedsType] = useState('Cetirizine');
+      const [weight, setWeight] = useState('');
+      const [calcResult, setCalcResult] = useState(null);
+      const [customAgeInput, setCustomAgeInput] = useState(''); // Numeric age input for patient
+
+      // Tab 6 States (Pemasaran AI)
+      const [marketPrompt, setMarketPrompt] = useState('');
+      const [marketResult, setMarketResult] = useState(null);
+      const [isLoadingMarket, setIsLoadingMarket] = useState(false);
+      const [errorMarket, setErrorMarket] = useState('');
+
+      // Translator Utility
+      const t = useMemo(() => uiTranslations[lang] || uiTranslations['BM'], [lang]);
+      const getT = (key) => t[key] || uiTranslations['BM'][key] || '';
+
+      const getLocalizedValue = (field) => {
+        if (typeof field === 'object' && field !== null) {
+          return field[lang] || field['BM'] || '';
+        }
+        return field || '';
+      };
+
+      const fullMedicalDatabase = useMemo(() => {
+        return [...dynamicDiseases, ...initialMedicalDatabase];
+      }, [dynamicDiseases]);
+
+      const categoryMap = {
+        Semua: { BM: 'Semua', EN: 'All', ZH: '全部' },
+        Sistemik: { BM: 'Sistemik', EN: 'Systemic', ZH: '全身/一般' },
+        Pernafasan: { BM: 'Pernafasan', EN: 'Respiratory', ZH: '呼吸系统' },
+        Pencernaan: { BM: 'Pencernaan', EN: 'Digestive', ZH: '消化系统' },
+        SarafOtot: { BM: 'Saraf / Otot', EN: 'Nerve & Muscle', ZH: '神经/肌肉' }
+      };
+
+      // Safe filtration - Kamus Penyakit
+      const filteredDiseases = useMemo(() => {
+        return fullMedicalDatabase.filter(item => {
+          if (!item) return false;
+          const nameVal = getLocalizedValue(item.name).toLowerCase();
+          const symptomVal = getLocalizedValue(item.symptom).toLowerCase();
+          const medVal = getLocalizedValue(item.medication).toLowerCase();
+          const query = dictSearchQuery.toLowerCase();
+
+          const matchesQuery = 
+            nameVal.includes(query) ||
+            symptomVal.includes(query) ||
+            medVal.includes(query);
+
+          const matchesCategory = selectedCategory === 'Semua' || item.categoryKey === selectedCategory;
+          return matchesQuery && matchesCategory;
+        });
+      }, [dictSearchQuery, selectedCategory, fullMedicalDatabase, lang]);
+
+      // Safe filtration - Suplemen
+      const filteredSupplements = useMemo(() => {
+        return supplementDatabase.filter(item => {
+          if (!item) return false;
+          const concernVal = getLocalizedValue(item.concern).toLowerCase();
+          const recVal = getLocalizedValue(item.recommendation).toLowerCase();
+          const roleVal = getLocalizedValue(item.role).toLowerCase();
+          const query = vitSearchQuery.toLowerCase();
+          return concernVal.includes(query) || recVal.includes(query) || roleVal.includes(query);
+        });
+      }, [vitSearchQuery, lang]);
+
+      // Auto-calculates age group from numeric age input (Spec Triggered logic)
+      const resolvedAgeGroup = useMemo(() => {
+        const ageNum = parseFloat(customAgeInput);
+        if (isNaN(ageNum) || ageNum < 0) return '';
+        if (ageNum < 2) return 'infant';
+        if (ageNum >= 2 && ageNum < 6) return 'toddler';
+        if (ageNum >= 6 && ageNum < 12) return 'child';
+        return 'adult';
+      }, [customAgeInput]);
+
+      // Exponential Backoff API Fetcher
+      const fetchWithBackoff = async (url, options, retries = 5, delay = 1000) => {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (error) {
+          if (retries > 0) {
+            await new Promise(resolve => setTimeout(resolve, delay));
+            return fetchWithBackoff(url, options, retries - 1, delay * 2);
+          }
+          throw error;
+        }
+      };
+
+      // ==========================================================
+      // 4. PENGHUBUNG KECERDASAN BUATAN (AI GENERATIVE ENGINES)
+      // ==========================================================
+
+      // Diagnos AI
+      const handleSymptomAnalysis = async (e) => {
+        e.preventDefault();
+        if (!symptomDescription.trim()) return;
+
+        setIsLoadingDiagnostic(true);
+        setErrorDiagnostic('');
+        setDiagnosticResult(null);
+
+        const apiKey = ""; 
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are an advanced medical simulator and diagnostic learning tool. Analyze the symptoms and duration described by the user. You MUST return a JSON response strictly translated and matching the requested language: ${lang}. Ensure professional medical terms and accurate educational warnings.`;
+        const userPrompt = `Language: ${lang}. Symptoms: "${symptomDescription}". Sickness Duration: "${durationDays}". Return structured educational analysis.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                summary: { type: "STRING" },
+                possibilities: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      condition: { type: "STRING" },
+                      probability: { type: "STRING" },
+                      reason: { type: "STRING" }
+                    },
+                    required: ["condition", "probability", "reason"]
+                  }
+                },
+                solutions: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                },
+                redFlags: { type: "STRING" }
+              },
+              required: ["summary", "possibilities", "solutions", "redFlags"]
+            }
+          }
+        };
+
+        try {
+          const data = await fetchWithBackoff(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (textResult) {
+            setDiagnosticResult(JSON.parse(textResult));
+          } else {
+            throw new Error("Empty AI Response");
+          }
+        } catch (err) {
+          console.error(err);
+          setErrorDiagnostic(lang === 'ZH' ? '分析失败。请检查输入并重试。' : lang === 'EN' ? 'Analysis failed. Please check your text description and try again.' : 'Gagal melancarkan analisis. Sila periksa semula teks simptom anda dan cuba lagi.');
+        } finally {
+          setIsLoadingDiagnostic(false);
+        }
+      };
+
+      // Kamus Penyakit AI Generator
+      const handleAISearchGenerate = async () => {
+        if (!dictSearchQuery.trim()) return;
+
+        setIsLoadingSearch(true);
+        setErrorSearch('');
+
+        const apiKey = "";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are a medical encyclopedist. Generate an absolute professional medical condition/disease profile for the query in the requested language: ${lang}. You MUST strictly produce JSON fitting the specified schema. Translate all clinical fields into the language: ${lang}. Ensure accuracy.`;
+        const userPrompt = `Query: "${dictSearchQuery}". Generate detailed profile card in ${lang}.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                name: { type: "STRING" },
+                categoryKey: { type: "STRING" },
+                categoryName: { type: "STRING" },
+                urgency: { type: "STRING" },
+                symptom: { type: "STRING" },
+                medication: { type: "STRING" },
+                dosage: { type: "STRING" },
+                tips: { type: "STRING" },
+                timing: { type: "STRING" },
+                drowsy: { type: "STRING" }
+              },
+              required: ["name", "categoryKey", "categoryName", "urgency", "symptom", "medication", "dosage", "tips", "timing", "drowsy"]
+            }
+          }
+        };
+
+        try {
+          const data = await fetchWithBackoff(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const newItem = {
+              id: `ai-${Date.now()}`,
+              category: parsed.categoryName,
+              categoryKey: parsed.categoryKey || 'Sistemik',
+              urgency: { BM: parsed.urgency, EN: parsed.urgency, ZH: parsed.urgency },
+              urgencyColor: 'bg-indigo-100 text-indigo-900 border border-indigo-300',
+              name: { [lang]: parsed.name },
+              symptom: { [lang]: parsed.symptom },
+              medication: { [lang]: parsed.medication },
+              dosage: { [lang]: parsed.dosage },
+              tips: { [lang]: parsed.tips },
+              timing: { [lang]: parsed.timing },
+              drowsy: { [lang]: parsed.drowsy },
+              isAIGenerated: true
+            };
+
+            setDynamicDiseases(prev => [newItem, ...prev]);
+            setSelectedDisease(newItem);
+          } else {
+            throw new Error("No payload found.");
+          }
+        } catch (err) {
+          console.error(err);
+          setErrorSearch(lang === 'ZH' ? '动态百科卡片生成失败，请稍后重试。' : lang === 'EN' ? 'Could not generate disease profile card dynamically.' : 'Gagal menjana profil penyakit secara automatik daripada AI.');
+        } finally {
+          setIsLoadingSearch(false);
+        }
+      };
+
+      // Sinergi Bahan Aktif
+      const handleSynergyAnalysis = async (e) => {
+        e.preventDefault();
+        const validIngs = ingredientsList.filter(i => i.trim() !== "");
+        if (validIngs.length < 2) return;
+
+        setIsLoadingSynergy(true);
+        setErrorSynergy('');
+        setSynergyResult(null);
+
+        const apiKey = "";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are a clinical pharmacologist. Analyze the interaction and chemical synergy of the listed active ingredients or drugs. Evaluate if combining them is safe, cautious, or highly hazardous. Output strictly in JSON as defined. Translate all text fields into: ${lang}.`;
+        const userPrompt = `Ingredients to evaluate: ${validIngs.join(", ")}. Language: ${lang}. Perform interactive drug safety synergy evaluation.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                status: { type: "STRING" },
+                summary: { type: "STRING" },
+                benefits: { type: "ARRAY", items: { type: "STRING" } },
+                risks: { type: "ARRAY", items: { type: "STRING" } },
+                recommendation: { type: "STRING" }
+              },
+              required: ["status", "summary", "benefits", "risks", "recommendation"]
+            }
+          }
+        };
+
+        try {
+          const data = await fetchWithBackoff(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            setSynergyResult(JSON.parse(raw));
+          } else {
+            throw new Error("No data returned.");
+          }
+        } catch (err) {
+          console.error(err);
+          setErrorSynergy(lang === 'ZH' ? '协同机制评估失败，请更换活性成分重试。' : lang === 'EN' ? 'Could not complete compound synergy calculation.' : 'Gagal memproses rumusan sinergi bahan aktif.');
+        } finally {
+          setIsLoadingSynergy(false);
+        }
+      };
+
+      // Pemasaran AI Copywriter
+      const handleMarketAnalysis = async (e) => {
+        e.preventDefault();
+        if (!marketPrompt.trim()) return;
+
+        setIsLoadingMarket(true);
+        setErrorMarket('');
+        setMarketResult(null);
+
+        const apiKey = "";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are a friendly wellness product specialist, seasoned retail copywriter, and direct consumer advisor. 
+        Analyze the wellness formulation provided. Your task is to produce easy-to-understand selling frameworks using SIMPLE, COMMON language.
+        
+        CRITICAL RULES:
+        1. NEVER use overly complex medical or scientific jargon (e.g. do not say "inhibits inflammatory cytokines", say "mengurangkan sakit/bengkak badan", "bagus untuk sendi").
+        2. Write in a friendly, conversational, and direct point-by-point format.
+        3. State clearly "What is this product best for?" (e.g., "Kulit & Awet Muda", "Kesihatan Mata & Minda", "Badan, Tenaga & Saraf", "Sendi & Otot"). Keep this target focus very brief and simple.
+        4. Translate all fields to matching language: ${lang}. Output strictly in JSON.`;
+
+        const userPrompt = `Product Formulation: "${marketPrompt}". Generate compelling, simple marketing copy. Language requested: ${lang}.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                formulaName: { type: "STRING" },
+                targetFocus: { type: "STRING" },
+                benefits: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                },
+                ingredientsScience: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      ingredient: { type: "STRING" },
+                      mechanism: { type: "STRING" }
+                    },
+                    required: ["ingredient", "mechanism"]
+                  }
+                },
+                sellingPoint: { type: "STRING" },
+                salesPitch: { type: "STRING" }
+              },
+              required: ["formulaName", "targetFocus", "benefits", "ingredientsScience", "sellingPoint", "salesPitch"]
+            }
+          }
+        };
+
+        try {
+          const data = await fetchWithBackoff(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            setMarketResult(JSON.parse(raw));
+          } else {
+            throw new Error("Failed to load AI marketing output.");
+          }
+        } catch (err) {
+          console.error(err);
+          setErrorMarket(lang === 'ZH' ? '配方营销推广方案合成失败，请重试。' : lang === 'EN' ? 'Could not synthesize product marketing framework.' : 'Gagal mensintesis strategi pemasaran AI bagi formulasi produk anda.');
+        } finally {
+          setIsLoadingMarket(false);
+        }
+      };
+
+      // ==========================================================
+      // 5. PENYEDIAAN FORMULA DOS PENYAMBUNG (DETERMINISTIC)
+      // ==========================================================
+
+      const handleParacetamolCalc = (e) => {
+        e.preventDefault();
+        const w = parseFloat(weight);
+        if (!w || w <= 0) return;
+
+        const singleDoseMg = w * 15;
+        const maxDailyMg = singleDoseMg * 4;
+
+        const ml120 = (singleDoseMg / 120) * 5;
+        const ml250 = (singleDoseMg / 250) * 5;
+
+        setCalcResult({
+          singleMg: singleDoseMg.toFixed(1),
+          maxMg: maxDailyMg.toFixed(1),
+          syrup120: ml120.toFixed(1),
+          syrup250: ml250.toFixed(1)
+        });
+      };
+
+      const handleIngredientChange = (idx, value) => {
+        const updated = [...ingredientsList];
+        updated[idx] = value;
+        setIngredientsList(updated);
+      };
+
+      const handleAddIngredient = () => {
+        setIngredientsList(prev => [...prev, '']);
+      };
+
+      const handleRemoveIngredient = (index) => {
+        if (ingredientsList.length <= 2) return;
+        setIngredientsList(prev => prev.filter((_, idx) => idx !== index));
+      };
+
+      return (
+        <div className="min-h-screen font-sans antialiased bg-slate-50 text-slate-800 transition-all duration-300">
+          
+          {/* Disclaimer Banner at absolute top */}
+          <div className="bg-amber-500 text-slate-950 text-xs py-2.5 px-4 font-black shadow-inner flex items-center justify-center gap-2">
+            <AlertTriangleIcon />
+            <span className="max-w-4xl text-center leading-relaxed">{getT('disclaimer')}</span>
+          </div>
+
+          {/* Main Premium Header */}
+          <header className="py-6 px-4 md:px-8 border-b bg-white border-slate-200">
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="space-y-1 text-center md:text-left">
+                <div className="flex flex-col md:flex-row items-center gap-3">
+                  <span className="text-4xl bg-teal-500/10 p-2.5 rounded-2xl border border-teal-500/20 text-teal-600">🤖</span>
+                  <div>
+                    <h1 className="text-2xl md:text-3xl font-black tracking-tight bg-gradient-to-r from-teal-600 via-teal-800 to-emerald-700 bg-clip-text text-transparent">
+                      {getT('title')}
+                    </h1>
+                    <p className="text-slate-500 text-xs mt-0.5 font-bold uppercase tracking-wider">{getT('subtitle')}</p>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 font-bold flex items-center justify-center md:justify-start gap-1.5 mt-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                  {getT('welcomeUser')}: <span className="text-teal-600 underline font-extrabold">{getT('guestBadge')}</span>
+                </p>
+              </div>
+
+              {/* Language Control Module */}
+              <div className="flex items-center gap-3 justify-center">
+                <div className="p-1 rounded-xl flex items-center gap-1 border bg-slate-100 border-slate-200">
+                  {['BM', 'EN', 'ZH'].map(l => (
+                    <button
+                      key={l}
+                      onClick={() => setLang(l)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                        lang === l 
+                          ? 'bg-teal-600 text-white shadow-md' 
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      {l === 'BM' ? '🇲🇾 BM' : l === 'EN' ? '🇬🇧 EN' : '🇨🇳 中'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Material Design Theme Tabs - FULL PILL shaped navigation */}
+          <nav className="border-b sticky top-0 z-20 shadow-sm bg-white/90 backdrop-blur-md border-slate-200 overflow-x-auto no-scrollbar">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex gap-3.5">
+              {[
+                { id: 'diagnos', label: getT('diag'), icon: ActivityIcon },
+                { id: 'ubat', label: getT('dict'), icon: SearchIcon },
+                { id: 'bahan', label: getT('ing'), icon: PillIcon },
+                { id: 'suplemen', label: getT('vit'), icon: LeafIcon },
+                { id: 'kalkulator', label: getT('calc'), icon: CalculatorIcon },
+                { id: 'pemasaran', label: getT('market'), icon: ShoppingBagIcon }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); setSelectedDisease(null); }}
+                  className={`flex items-center gap-2.5 px-6 py-3.5 rounded-full font-black text-sm tracking-wide whitespace-nowrap transition-all duration-300 transform active:scale-95 ${
+                    activeTab === tab.id 
+                      ? 'bg-teal-600 text-white shadow-lg scale-105' 
+                      : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+                  }`}
+                >
+                  <tab.icon />
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* Main Container */}
+          <main className="max-w-6xl w-full mx-auto p-4 md:p-8 flex-grow">
+
+            {/* TAB 1: SYMPTOM ANALYZER */}
+            {activeTab === 'diagnos' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
+                
+                <div className="lg:col-span-5 rounded-3xl p-6 border bg-white border-slate-200 h-fit space-y-6 shadow-xl">
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl bg-teal-500/10 p-2.5 rounded-2xl border border-teal-500/20 text-teal-600">🧠</span>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base">{getT('diagnosTitle')}</h3>
+                      <p className="text-slate-500 text-[11px] leading-relaxed">{getT('diagnosSubtitle')}</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSymptomAnalysis} className="space-y-4">
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
+                        {getT('promptLabel')}
+                      </label>
+                      <textarea
+                        rows={5}
+                        value={symptomDescription}
+                        onChange={(e) => setSymptomDescription(e.target.value)}
+                        placeholder={getT('promptPlaceholder')}
+                        className="w-full border border-slate-300 rounded-2xl p-4 text-xs focus:outline-none focus:border-teal-500 transition-all bg-white text-slate-950 shadow-inner"
+                        required
+                      />
+                      <span className="text-[10px] text-slate-400 block mt-1">{getT('promptHint')}</span>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
+                        {getT('durationLabel')}
+                      </label>
+                      <select
+                        value={durationDays}
+                        onChange={(e) => setDurationDays(e.target.value)}
+                        className="w-full border rounded-2xl p-3.5 text-xs focus:outline-none focus:border-teal-500 bg-white border-slate-300 text-slate-950"
+                      >
+                        <option value="Hari Pertama (Baru Bermula)">{getT('durationOption1')}</option>
+                        <option value="2 - 3 Hari">{getT('durationOption2')}</option>
+                        <option value="4 - 5 Hari">{getT('durationOption3')}</option>
+                        <option value="Lebih 1 Minggu">{getT('durationOption4')}</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoadingDiagnostic || !symptomDescription.trim()}
+                      className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                        isLoadingDiagnostic || !symptomDescription.trim()
+                          ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:opacity-90 shadow-lg'
+                      }`}
+                    >
+                      {isLoadingDiagnostic ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      ) : <ActivityIcon />}
+                      <span>{isLoadingDiagnostic ? getT('analyzing') : getT('btnAnalyze')}</span>
+                    </button>
+                  </form>
+
+                  {errorDiagnostic && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-[11px]">
+                      ⚠️ {errorDiagnostic}
+                    </div>
+                  )}
+                </div>
+
+                {/* Results Screen */}
+                <div className="lg:col-span-7 space-y-6">
+                  {isLoadingDiagnostic ? (
+                    <div className="rounded-3xl p-16 border text-center flex flex-col items-center justify-center space-y-4 shadow-xl bg-white border-slate-200">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600"></div>
+                      <h4 className="font-extrabold text-slate-800 text-sm">{getT('analyzing')}</h4>
+                    </div>
+                  ) : diagnosticResult ? (
+                    <div className="space-y-6 animate-fadeIn">
+                      
+                      <div className="border p-5 rounded-3xl space-y-2 bg-teal-50 border-teal-200 text-teal-900">
+                        <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">
+                          {getT('summaryLabel')}
+                        </span>
+                        <p className="text-xs leading-relaxed font-semibold">"{diagnosticResult.summary}"</p>
+                      </div>
+
+                      <div className="rounded-3xl p-6 border shadow-lg bg-white border-slate-200">
+                        <h4 className="text-xs font-black uppercase tracking-widest mb-4 flex items-center gap-2 text-slate-900">
+                          <span className="w-2.5 h-2.5 rounded-full bg-teal-655"></span>
+                          {getT('probLabel')}
+                        </h4>
+                        <div className="space-y-4">
+                          {Array.isArray(diagnosticResult.possibilities) && diagnosticResult.possibilities.map((item, idx) => (
+                            <div key={idx} className="border-b border-slate-100 last:border-none pb-4 last:pb-0">
+                              <div className="flex justify-between items-center mb-1.5">
+                                <span className="font-extrabold text-slate-900 text-xs">{item.condition}</span>
+                                <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-teal-50 text-teal-700 border border-teal-100">
+                                  {item.probability}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-655 leading-relaxed">
+                                <strong>{getT('reasonLabel')}:</strong> {item.reason}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="rounded-3xl p-6 border shadow-lg bg-white border-slate-200">
+                        <h4 className="text-xs font-black uppercase tracking-widest mb-4 flex items-center gap-2 text-slate-900">
+                          <span className="w-2.5 h-2.5 rounded-full bg-teal-655"></span>
+                          {getT('solLabel')}
+                        </h4>
+                        <ul className="space-y-3">
+                          {Array.isArray(diagnosticResult.solutions) && diagnosticResult.solutions.map((sol, idx) => (
+                            <li key={idx} className="flex gap-2.5 text-[11px] text-slate-700 leading-relaxed">
+                              <span className="text-teal-600 font-extrabold shrink-0">✓</span>
+                              <span>{sol}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="bg-rose-50 border border-rose-200 p-5 rounded-3xl space-y-2">
+                        <div className="flex items-center gap-2 text-rose-800">
+                          <AlertOctagon />
+                          <h4 className="font-black text-xs uppercase tracking-widest">{getT('redFlagLabel')}</h4>
+                        </div>
+                        <p className="text-[11px] text-rose-950 font-semibold leading-relaxed">{diagnosticResult.redFlags}</p>
+                      </div>
+
+                    </div>
+                  ) : (
+                    <div className="rounded-3xl p-16 border text-center space-y-3 bg-white border-slate-200 shadow-md">
+                      <span className="text-5xl block animate-bounce">🔬</span>
+                      <h4 className="font-black text-slate-900 text-sm uppercase tracking-wider">{getT('waitingDesc')}</h4>
+                      <p className="text-slate-500 text-xs max-w-sm mx-auto leading-relaxed">{getT('waitingDescSubtitle')}</p>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            )}
+
+            {/* TAB 2: KAMUS PENYAKIT & CARIAN AI */}
+            {activeTab === 'ubat' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-3xl p-6 border border-slate-200 space-y-4 shadow-md">
+                  
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                      <h2 className="text-lg font-black text-slate-900">{getT('dictTitle')}</h2>
+                      <p className="text-slate-500 text-xs">{getT('dictSubtitle')}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 w-full md:w-auto">
+                      <div className="relative w-full md:w-72">
+                        <input
+                          type="text"
+                          placeholder={getT('searchPlaceholder')}
+                          value={dictSearchQuery}
+                          onChange={(e) => setDictSearchQuery(e.target.value)}
+                          className="w-full border rounded-2xl pl-10 pr-4 py-3 text-xs focus:outline-none focus:border-teal-500 transition-all bg-white border-slate-350 text-slate-950"
+                        />
+                        <span className="absolute left-3.5 top-3.5 text-slate-400">
+                          <SearchIcon />
+                        </span>
+                      </div>
+                      
+                      <button
+                        onClick={handleAISearchGenerate}
+                        disabled={!dictSearchQuery.trim() || isLoadingSearch}
+                        className="px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-black text-xs rounded-2xl transition-all shadow-md shrink-0 flex items-center gap-1.5 active:scale-95"
+                      >
+                        <SearchIcon />
+                        {getT('searchBtn')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tapis Kategori */}
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest mr-2">{getT('catLabel')}</span>
+                    {['Semua', 'Sistemik', 'Pernafasan', 'Pencernaan', 'SarafOtot'].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                          selectedCategory === cat 
+                            ? 'bg-teal-600 text-white border-teal-600 shadow-md'
+                            : 'bg-slate-100 border-slate-200 text-slate-655 hover:text-black hover:bg-slate-200'
+                        }`}
+                      >
+                        {categoryMap[cat]?.[lang] || cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {errorSearch && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-xs shadow-md">
+                    ⚠️ {errorSearch}
+                  </div>
+                )}
+
+                {/* Empty fallback with AI button */}
+                {filteredDiseases.length === 0 && !isLoadingSearch && (
+                  <div className="rounded-3xl p-12 text-center border-2 border-dashed border-slate-300 shadow-xl max-w-xl mx-auto space-y-4 bg-white">
+                    <span className="text-5xl block animate-bounce">🤖</span>
+                    <h4 className="font-extrabold text-slate-900 text-sm">
+                      {lang === 'ZH' ? '在本地数据库中未找到匹配项' : lang === 'EN' ? 'No local matches found' : 'Tiada rekod tempatan ditemui'}
+                    </h4>
+                    <p className="text-slate-500 text-xs leading-relaxed max-w-sm mx-auto">
+                      {lang === 'ZH' ? '点击下方按钮，激活 AI 决策系统实时为您生成并分析该词条的医学信息卡。' : lang === 'EN' ? 'Trigger the EduMedis generator to dynamically compile a comprehensive study profile for this condition.' : 'Pangkalan data tempatan tiada ubat ini. Klik butang AI di bawah untuk menjana profil lengkap ubat/penyakit ini secara langsung.'}
+                    </p>
+                    <button
+                      onClick={handleAISearchGenerate}
+                      className="px-6 py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-black text-xs rounded-2xl uppercase tracking-wider hover:opacity-90 transition-all inline-flex items-center gap-2 shadow-lg"
+                    >
+                      <SparklesIcon />
+                      {getT('btnTriggerAIQuick')}
+                    </button>
+                  </div>
+                )}
+
+                {isLoadingSearch && (
+                  <div className="rounded-3xl p-16 text-center border border-slate-200 bg-white space-y-4 shadow-xl">
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600 mx-auto"></div>
+                    <h4 className="font-black text-xs uppercase tracking-widest text-slate-600">{getT('analyzing')}</h4>
+                  </div>
+                )}
+
+                {/* Disease profile cards */}
+                {filteredDiseases.length > 0 && !isLoadingSearch && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fadeIn">
+                    {filteredDiseases.map(item => (
+                      <div
+                        key={item.id}
+                        onClick={() => setSelectedDisease(item)}
+                        className="rounded-3xl p-5 border border-slate-200 shadow-md hover:shadow-2xl transition-all cursor-pointer group flex flex-col justify-between bg-white"
+                      >
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest bg-teal-50 text-teal-700">
+                              {categoryMap[item.categoryKey]?.[lang] || item.category}
+                            </span>
+                            <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black ${item.urgencyColor}`}>
+                              {getLocalizedValue(item.urgency)}
+                            </span>
+                          </div>
+
+                          <h4 className="text-sm font-black text-slate-900 group-hover:text-teal-655 transition-colors line-clamp-2">
+                            {getLocalizedValue(item.name)}
+                          </h4>
+
+                          <div className="space-y-1">
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block">{getT('gejalaUtamaLabel')}</span>
+                            <p className="text-[11px] text-slate-700 line-clamp-3 leading-relaxed font-bold">
+                              {getLocalizedValue(item.symptom)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-4 mt-5 flex items-center justify-between">
+                          <div className="max-w-[70%]">
+                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">{getT('cadanganZatLabel')}</span>
+                            <p className="text-[11px] font-bold text-teal-800 truncate mt-0.5">{getLocalizedValue(item.medication)}</p>
+                          </div>
+                          <span className="text-teal-600 font-black text-xs inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                            {getT('detailBtn')}
+                            <ChevronRightIcon />
+                          </span>
+                        </div>
+
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* TAB 3: SINERGI BAHAN AKTIF (Pembangunan semula 100% Bersih & Kalis Ralat Skrin Putih) */}
+            {activeTab === 'bahan' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
+                
+                <div className="lg:col-span-5 rounded-3xl p-6 border bg-white border-slate-200 h-fit space-y-6 shadow-xl">
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl bg-teal-500/10 p-2.5 rounded-2xl border border-teal-500/20 text-teal-600">🧪</span>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base">{getT('ingTitle')}</h3>
+                      <p className="text-slate-500 text-[11px] leading-relaxed">{getT('ingSubtitle')}</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSynergyAnalysis} className="space-y-4">
+                    <div className="space-y-3">
+                      {ingredientsList.map((ing, idx) => (
+                        <div key={`ing-field-${idx}`} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={ing}
+                            onChange={(e) => handleIngredientChange(idx, e.target.value)}
+                            placeholder={`${getT('ingPlaceholder')} ${idx + 1}`}
+                            className="w-full border border-slate-350 rounded-2xl px-4 py-3.5 text-xs focus:outline-none focus:border-teal-500 transition-all bg-white text-slate-950"
+                            required
+                          />
+                          {ingredientsList.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveIngredient(idx)}
+                              className="text-slate-500 hover:text-rose-600 p-2.5 rounded-xl border border-slate-250 bg-slate-50 hover:bg-slate-100 transition-all"
+                            >
+                              <TrashIcon />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleAddIngredient}
+                        className="flex-grow py-3 bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-1.5"
+                      >
+                        <PlusIcon />
+                        {getT('ingAddBtn')}
+                      </button>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoadingSynergy || ingredientsList.filter(i => i.trim() !== '').length < 2}
+                      className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                        isLoadingSynergy || ingredientsList.filter(i => i.trim() !== '').length < 2
+                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:opacity-90 shadow-lg'
+                      }`}
+                    >
+                      {isLoadingSynergy ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      ) : <PillIcon />}
+                      <span>{isLoadingSynergy ? getT('analyzingIng') : getT('btnAnalyzeIng')}</span>
+                    </button>
+                  </form>
+
+                  {errorSynergy && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-xs">
+                      ⚠️ {errorSynergy}
+                    </div>
+                  )}
+                </div>
+
+                {/* Synergy Output Results */}
+                <div className="lg:col-span-7 space-y-6">
+                  {isLoadingSynergy ? (
+                    <div className="rounded-3xl p-16 border border-slate-200 text-center flex flex-col items-center justify-center space-y-4 shadow-xl bg-white">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600"></div>
+                      <h4 className="font-extrabold text-slate-800 text-sm">{getT('analyzingIng')}</h4>
+                    </div>
+                  ) : synergyResult ? (
+                    <div className="space-y-6 animate-fadeIn">
+                      
+                      {/* Status Banner */}
+                      <div className={`p-5 rounded-3xl border flex items-center gap-4 shadow-md ${
+                        synergyResult.status === 'Safe' 
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                          : synergyResult.status === 'Caution'
+                          ? 'bg-amber-50 border-amber-300 text-amber-900'
+                          : 'bg-rose-50 border-rose-300 text-rose-900'
+                      }`}>
+                        <span className="text-3xl shrink-0">
+                          {synergyResult.status === 'Safe' ? '🟢' : synergyResult.status === 'Caution' ? '🟡' : '🔴'}
+                        </span>
+                        <div>
+                          <span className="text-[9px] font-black uppercase tracking-widest block text-slate-500">
+                            {getT('synergyStatus')}
+                          </span>
+                          <h4 className="text-sm font-black tracking-wider uppercase mt-0.5">
+                            {synergyResult.status === 'Safe' 
+                              ? getT('synergySafe') 
+                              : synergyResult.status === 'Caution' 
+                              ? getT('synergyCaution') 
+                              : getT('synergyHazard')}
+                          </h4>
+                        </div>
+                      </div>
+
+                      <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg">
+                        <h4 className="text-xs font-black uppercase tracking-widest mb-3 text-teal-800">{getT('synergySummary')}</h4>
+                        <p className="text-xs text-slate-800 leading-relaxed font-semibold">{synergyResult.summary}</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg">
+                          <h4 className="text-xs font-black uppercase tracking-widest mb-3 text-emerald-800 flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            {getT('synergyBenefits')}
+                          </h4>
+                          <ul className="space-y-2">
+                            {Array.isArray(synergyResult.benefits) && synergyResult.benefits.map((ben, idx) => (
+                              <li key={`benefit-${idx}`} className="text-slate-800 text-[11px] leading-relaxed flex gap-2 font-bold">
+                                <span className="text-emerald-600">✓</span>
+                                <span>{ben}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg">
+                          <h4 className="text-xs font-black uppercase tracking-widest mb-3 text-rose-800 flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            {getT('synergyRisks')}
+                          </h4>
+                          <ul className="space-y-2">
+                            {Array.isArray(synergyResult.risks) && synergyResult.risks.map((risk, idx) => (
+                              <li key={`risk-${idx}`} className="text-slate-800 text-[11px] leading-relaxed flex gap-2 font-bold">
+                                <span className="text-rose-500">⚠</span>
+                                <span>{risk}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg">
+                        <h4 className="text-xs font-black uppercase tracking-widest text-teal-800 mb-2">{getT('synergyRec')}</h4>
+                        <p className="text-xs text-slate-850 leading-relaxed font-bold">{synergyResult.recommendation}</p>
+                      </div>
+
+                    </div>
+                  ) : (
+                    <div className="rounded-3xl p-12 border border-slate-200 bg-white text-center space-y-3 shadow-md">
+                      <span className="text-5xl block animate-pulse">🧪</span>
+                      <h4 className="font-black text-slate-800 text-sm uppercase tracking-wider">Awaiting Active Ingredients</h4>
+                      <p className="text-slate-500 text-xs max-w-sm mx-auto leading-relaxed">{getT('noIngs')}</p>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            )}
+
+            {/* TAB 4: VITAMIN & SUPLEMEN */}
+            {activeTab === 'suplemen' && (
+              <div className="space-y-6 animate-fadeIn">
+                
+                <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <h3 className="font-black text-slate-900 text-base">{getT('vitTitle')}</h3>
+                    <p className="text-slate-500 text-xs">{getT('vitSubtitle')}</p>
+                  </div>
+
+                  {/* Specific Search Bar for Vitamin */}
+                  <div className="relative w-full md:w-72">
+                    <input
+                      type="text"
+                      placeholder={getT('searchPlaceholder')}
+                      value={vitSearchQuery}
+                      onChange={(e) => setVitSearchQuery(e.target.value)}
+                      className="w-full border rounded-2xl pl-10 pr-4 py-3.5 text-xs focus:outline-none focus:border-teal-500 transition-all bg-white border-slate-350 text-slate-950"
+                    />
+                    <span className="absolute left-3.5 top-3.5 text-slate-400">
+                      <SearchIcon />
+                    </span>
+                  </div>
+                </div>
+
+                {/* Suplemen Grid Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {filteredSupplements.map(item => (
+                    <div
+                      key={item.id}
+                      className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg flex flex-col justify-between hover:border-teal-500/30 hover:shadow-2xl transition-all"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                          <span className="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest bg-teal-50 text-teal-800 border border-teal-100">
+                            {getLocalizedValue(item.category)}
+                          </span>
+                          <LeafIcon />
+                        </div>
+
+                    <h4 className="text-base font-black text-slate-900">{getLocalizedValue(item.concern)}</h4>
+
+                    <div className="space-y-3.5 bg-slate-100/90 border border-slate-200 p-4 rounded-2xl text-xs">
+                      <div>
+                        <span className="text-[9px] font-black text-teal-955 uppercase tracking-wider block">
+                          {getT('supRecom')}
+                        </span>
+                        <span className="font-bold text-teal-700 text-xs mt-0.5 block font-bold">
+                          {getLocalizedValue(item.recommendation)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] font-black text-teal-955 uppercase tracking-wider block">
+                          {getT('supRole')}
+                        </span>
+                        <p className="text-slate-800 text-[11px] mt-0.5 leading-relaxed font-bold">
+                          {getLocalizedValue(item.role)}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[9px] font-black text-teal-955 uppercase tracking-wider block">
+                          {getT('modalMedDosage')}
+                        </span>
+                        <p className="text-slate-900 text-[11px] mt-0.5 font-black">
+                          {getLocalizedValue(item.dosage)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4 mt-5">
+                    <span className="text-[10px] font-black text-rose-500 uppercase tracking-wider block mb-1">
+                      {getT('supSafety')}
+                    </span>
+                    <p className="text-slate-700 text-[11px] italic leading-relaxed font-bold">
+                      {getLocalizedValue(item.safety)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        )}
+
+            {/* TAB 5: KALKULATOR DOS BERSEPADU */}
+            {activeTab === 'kalkulator' && (
+              <div className="space-y-8 max-w-4xl mx-auto animate-fadeIn">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  
+                  {/* Box 1: Paracetamol (Weight-based) */}
+                  <div className="rounded-3xl p-6 border bg-white border-slate-200 shadow-2xl space-y-6">
+                    <div className="flex items-center gap-3">
+                      <CalculatorIcon />
+                      <h3 className="font-black text-sm uppercase tracking-wider text-slate-900">1. Paracetamol (Ikut Berat Badan)</h3>
+                    </div>
+
+                    <form onSubmit={handleParacetamolCalc} className="space-y-4">
+                      <div>
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
+                          {getT('weightLabel')}
+                        </label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="1"
+                          max="120"
+                          value={weight}
+                          onChange={(e) => setWeight(e.target.value)}
+                          placeholder={getT('weightPlaceholder')}
+                          className="w-full border border-slate-350 rounded-2xl px-4 py-3.5 text-xs focus:outline-none focus:border-teal-500 transition-all bg-white text-slate-950"
+                          required
+                        />
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          className="flex-grow py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-black text-xs rounded-2xl uppercase tracking-wider transition-all shadow-md active:scale-95"
+                        >
+                          {getT('btnCalc')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setWeight(''); setCalcResult(null); }}
+                          className="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 rounded-2xl text-xs font-bold transition-all"
+                        >
+                          {getT('btnReset')}
+                        </button>
+                      </div>
+                    </form>
+
+                    {calcResult && (
+                      <div className="space-y-4 border-t border-slate-150 pt-5 animate-fadeIn text-xs">
+                        <h4 className="font-black text-teal-800 uppercase tracking-wider">
+                          {getT('calcResultTitle')} {weight} kg)
+                        </h4>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-teal-50 border border-teal-200 p-3.5 rounded-2xl">
+                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">{getT('singleDose')}</span>
+                            <span className="text-base font-black text-teal-700 mt-1 block">{calcResult.singleMg} mg</span>
+                            <span className="text-[10px] text-slate-600 mt-1 block leading-tight">{getT('singleDoseDesc')}</span>
+                          </div>
+
+                          <div className="bg-slate-100 border border-slate-200 p-3.5 rounded-2xl">
+                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">{getT('maxDailyDose')}</span>
+                            <span className="text-base font-black text-slate-900 mt-1 block">{calcResult.maxMg} mg</span>
+                            <span className="text-[10px] text-slate-655 mt-1 block leading-tight">{getT('maxDailyDoseDesc')}</span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3 bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">{getT('syrupTitle')}</span>
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-center text-[11px] pb-1.5 border-b border-slate-150">
+                              <span className="text-slate-700 font-medium">{getT('syrup120')}</span>
+                              <span className="font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">{calcResult.syrup120} ml</span>
+                            </div>
+                            <div className="flex justify-between items-center text-[11px]">
+                              <span className="text-slate-700 font-medium">{getT('syrup250')}</span>
+                              <span className="font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">{calcResult.syrup250} ml</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-1">
+                          <span className="text-[10px] font-black text-amber-800 uppercase tracking-widest block">⚠ {getT('warningTitle')}</span>
+                          <p className="text-[11px] text-slate-700 leading-relaxed font-bold">{getT('warningContent')}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Box 2: Other Syrup Medicines (Age-based) */}
+                  <div className="rounded-3xl p-6 border bg-white border-slate-200 shadow-2xl space-y-6">
+                    <div className="flex items-center gap-3">
+                      <PillIcon />
+                      <h3 className="font-black text-sm uppercase tracking-wider text-slate-900">2. Syrup Lain (Ikut Umur Pesakit)</h3>
+                    </div>
+
+                    <div className="space-y-4">
+                      
+                      {/* Select Medication type */}
+                      <div>
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
+                          {lang === 'ZH' ? '选择药物成分：' : lang === 'EN' ? 'Select Active Ingredient:' : 'Pilih Bahan / Ubat:'}
+                        </label>
+                        <select
+                          value={selectedMedsType}
+                          onChange={(e) => { setSelectedMedsType(e.target.value); }}
+                          className="w-full border rounded-2xl p-3.5 text-xs focus:outline-none focus:border-teal-500 bg-white border-slate-300 text-slate-950"
+                        >
+                          <option value="Cetirizine">Cetirizine (Ubat Selesema / Alahan)</option>
+                          <option value="Desloratadine">Desloratadine (Ubat Alahan Moden)</option>
+                          <option value="Lactulose">Lactulose (Ubat Sembelit)</option>
+                          <option value="Iron">Iron Syrup (Zat Besi)</option>
+                          <option value="SyrupUmum">Syrup Batuk/Selesema Umum (CPM/Bromhexine)</option>
+                        </select>
+                      </div>
+
+                      {/* Input Patient Age in Years */}
+                      <div>
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
+                          Masukkan Umur Pesakit (Tahun):
+                        </label>
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          max="120"
+                          placeholder="Contoh: 3"
+                          value={customAgeInput}
+                          onChange={(e) => setCustomAgeInput(e.target.value)}
+                          className="w-full border border-slate-355 rounded-2xl p-3.5 text-xs focus:outline-none focus:border-teal-500 bg-white text-slate-955"
+                        />
+                      </div>
+
+                    </div>
+
+                    {customAgeInput && resolvedAgeGroup && selectedMedsType ? (
+                      <div className="bg-slate-100 border border-slate-200 p-5 rounded-3xl space-y-3 animate-fadeIn shadow-inner">
+                        
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-black text-teal-800 uppercase tracking-widest block">
+                            {getT('calcOtherResult')}
+                          </span>
+                          <span className="px-2.5 py-0.5 bg-teal-50 text-teal-800 border border-teal-200 rounded-lg text-[9px] font-black uppercase">
+                            {resolvedAgeGroup === 'infant' ? getT('ageOption2') : resolvedAgeGroup === 'toddler' ? getT('ageOption3') : resolvedAgeGroup === 'child' ? getT('ageOption4') : getT('ageOption5')}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-slate-900 leading-relaxed font-black">
+                          {dosageRules[selectedMedsType]?.[resolvedAgeGroup]?.[lang] || "N/A"}
+                        </p>
+                        
+                        {resolvedAgeGroup === 'infant' && (
+                          <div className="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl text-[10px] text-rose-800 font-bold flex gap-2 leading-relaxed">
+                            <AlertOctagon />
+                            <span>AMARAN BAHAYA: Elakkan memberi sebarang ubat cecair antihistamin kepada bayi di bawah umur 2 tahun tanpa pengawasan ketat doktor kanak-kanak.</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="bg-slate-50 border border-slate-200 p-6 rounded-3xl text-center text-slate-500 text-xs font-semibold font-medium">
+                        Sila masukkan umur pesakit dalam kotak input di atas (cth: 3 tahun) untuk melihat keputusan tindak balas dos yang bersesuaian.
+                      </div>
+                    )}
+
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: PEMASARAN AI */}
+            {activeTab === 'pemasaran' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
+                
+                <div className="lg:col-span-5 rounded-3xl p-6 border bg-white border-slate-200 h-fit space-y-6 shadow-xl">
+                  
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl bg-teal-500/10 p-2.5 rounded-2xl border border-teal-500/20 text-teal-600">🚀</span>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base">{getT('marketTitle')}</h3>
+                      <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">{getT('marketSubtitle')}</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleMarketAnalysis} className="space-y-4">
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
+                        {getT('marketPromptLabel')}
+                      </label>
+                      <textarea
+                        rows={6}
+                        value={marketPrompt}
+                        onChange={(e) => setMarketPrompt(e.target.value)}
+                        placeholder={getT('marketPlaceholder')}
+                        className="w-full border rounded-2xl p-4 text-xs focus:outline-none focus:border-teal-500 transition-all focus:ring-1 focus:ring-teal-500 placeholder-slate-400 leading-relaxed bg-white border-slate-300 text-slate-955"
+                        required
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoadingMarket || !marketPrompt.trim()}
+                      className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                        isLoadingMarket || !marketPrompt.trim()
+                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:opacity-90 shadow-lg'
+                      }`}
+                    >
+                      {isLoadingMarket ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-slate-950"></div>
+                      ) : <SparklesIcon />}
+                      <span>{isLoadingMarket ? getT('analyzing') : getT('btnAnalyzeMarket')}</span>
+                    </button>
+                  </form>
+
+                  {errorMarket && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-xs">
+                      ⚠️ {errorMarket}
+                    </div>
+                  )}
+                </div>
+
+                {/* Marketing Synthesis Results */}
+                <div className="lg:col-span-7 space-y-6">
+                  {isLoadingMarket ? (
+                    <div className="rounded-3xl p-16 border border-slate-200 text-center flex flex-col items-center justify-center space-y-4 shadow-xl bg-white">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600"></div>
+                      <h4 className="font-extrabold text-slate-800 text-sm">{getT('analyzing')}</h4>
+                    </div>
+                  ) : marketResult ? (
+                    <div className="space-y-6 animate-fadeIn">
+                      
+                      {/* Bagus Untuk Apa Target Focus Header */}
+                      <div className="border p-6 rounded-3xl space-y-3.5 shadow-lg bg-emerald-50 border-emerald-200 text-emerald-950">
+                        <div className="flex items-center gap-2 text-emerald-800">
+                          <AwardIcon />
+                          <span className="text-xs font-black uppercase tracking-wider">{marketResult.formulaName || "Formulasi Kesihatan"}</span>
+                        </div>
+                        
+                        {/* Explicit Target Focus Block */}
+                        <div className="bg-white/95 border border-emerald-200 p-4 rounded-2xl animate-fadeIn">
+                          <span className="text-[10px] font-black text-emerald-800 block uppercase tracking-widest">{getT('marketTargetLabel')}</span>
+                          <p className="text-lg font-black text-emerald-900 mt-1">{marketResult.targetFocus || "Kesihatan Badan"}</p>
+                        </div>
+
+                        <p className="text-xs font-bold italic text-emerald-900">"{marketResult.sellingPoint}"</p>
+                      </div>
+
+                      {/* Point-by-point benefits (Simple, clear language) */}
+                      <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg">
+                        <h4 className="text-xs font-black uppercase tracking-widest mb-4 flex items-center gap-2 text-slate-900">
+                          <span className="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                          {getT('marketBenefits')}
+                        </h4>
+                        <ul className="space-y-3">
+                          {Array.isArray(marketResult.benefits) && marketResult.benefits.map((item, idx) => (
+                            <li key={`benefit-item-${idx}`} className="flex gap-2.5 text-xs text-slate-850 leading-relaxed font-black">
+                              <CheckCircle2Icon />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* Active Ingredients mechanism science in laymans terms */}
+                      <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg space-y-4">
+                        <h4 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-slate-900">
+                          <span className="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                          {getT('marketIngredients')}
+                        </h4>
+                        <div className="space-y-4">
+                          {Array.isArray(marketResult.ingredientsScience) && marketResult.ingredientsScience.map((item, idx) => (
+                            <div key={`science-${idx}`} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+                              <span className="font-black text-teal-800 block">{item.ingredient}</span>
+                              <p className="text-slate-700 mt-1.5 leading-relaxed font-bold">{item.mechanism}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Conversational friendly sales pitch script */}
+                      <div className="rounded-3xl p-6 border border-slate-200 bg-white shadow-lg space-y-3">
+                        <h4 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-slate-900">
+                          <span className="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                          {getT('marketPitch')}
+                        </h4>
+                        <p className="text-xs text-slate-800 leading-relaxed italic bg-slate-50 border border-slate-200 p-4 rounded-2xl font-bold">
+                          "{marketResult.salesPitch}"
+                        </p>
+                      </div>
+
+                    </div>
+                  ) : (
+                    <div className="rounded-3xl p-12 border border-slate-200 bg-white text-center space-y-3">
+                      <span className="text-5xl block animate-pulse">🚀</span>
+                      <h4 className="font-black text-sm uppercase tracking-wider text-slate-800">{getT('waitingMarket')}</h4>
+                      <p className="text-slate-500 text-xs max-w-sm mx-auto leading-relaxed">{getT('waitingMarketSub')}</p>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            )}
+
+          </main>
+
+          {/* POP-UP COMPREHENSIVE MEDICAL DICTIONARY CARD */}
+          {selectedDisease && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fadeIn">
+              <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
+                
+                <div className="bg-slate-100 border-b border-slate-200 p-5 flex items-center justify-between">
+                  <div>
+                    <span className="px-2.5 py-0.5 rounded text-[9px] font-black uppercase tracking-widest bg-teal-50 text-teal-800 border border-teal-150 mb-1.5 inline-block">
+                      {categoryMap[selectedDisease.categoryKey]?.[lang] || selectedDisease.category}
+                    </span>
+                    <h3 className="font-black text-slate-950 text-base leading-snug">
+                      {getLocalizedValue(selectedDisease.name)}
+                    </h3>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedDisease(null)}
+                    className="text-slate-500 hover:text-slate-900 bg-slate-200 border border-slate-300 w-8 h-8 rounded-full flex items-center justify-center transition-all"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Modal Body with perfectly enhanced contrast elements */}
+                <div className="p-6 overflow-y-auto space-y-5 text-xs leading-relaxed bg-white">
+                  
+                  {selectedDisease.isAIGenerated && (
+                    <div className="bg-teal-50 border border-teal-200 p-3 rounded-2xl flex items-center gap-2.5 text-teal-850">
+                      <ShieldCheckIcon />
+                      <span className="text-[10px] font-extrabold leading-normal">{getT('aiGeneratedBadge')}</span>
+                    </div>
+                  )}
+
+                  {/* Timing / Drowsiness Tags */}
+                  <div className="grid grid-cols-2 gap-3 pb-2">
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center gap-2">
+                      <ClockIcon />
+                      <div>
+                        <span className="text-[8px] text-slate-500 block font-bold uppercase">{getT('masaMakanLabel')}</span>
+                        <span className="font-black text-slate-800 text-[10px]">{getLocalizedValue(selectedDisease.timing) || "N/A"}</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center gap-2">
+                      <InfoIcon />
+                      <div>
+                        <span className="text-[8px] text-slate-500 block font-bold uppercase">{getT('tahapMengantukLabel')}</span>
+                        <span className="font-black text-slate-800 text-[10px]">{getLocalizedValue(selectedDisease.drowsy) || "N/A"}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">
+                      {getT('modalSymptom')}
+                    </span>
+                    <p className="text-slate-800 bg-slate-50 p-4 rounded-2xl border border-slate-200 font-bold">
+                      {getLocalizedValue(selectedDisease.symptom)}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">
+                      {getT('modalMed')}
+                    </span>
+                    <div className="bg-teal-50/50 border border-teal-200 p-4 rounded-2xl">
+                      <span className="text-slate-900 font-black text-xs block">{getLocalizedValue(selectedDisease.medication)}</span>
+                      <div className="border-t border-slate-150 pt-2 mt-2.5">
+                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">{getT('modalMedDosage')}</span>
+                        <p className="text-slate-800 mt-0.5 font-bold">{getLocalizedValue(selectedDisease.dosage)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">
+                      {getT('modalTips')}
+                    </span>
+                    <p className="text-slate-800 bg-slate-50 p-4 rounded-2xl border border-slate-200 font-bold">
+                      {getLocalizedValue(selectedDisease.tips)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-200 p-4 bg-slate-50 flex justify-end">
+                  <button
+                    onClick={() => setSelectedDisease(null)}
+                    className="bg-teal-600 hover:bg-teal-700 text-white font-black px-6 py-2.5 rounded-2xl text-xs uppercase tracking-wider transition-all"
+                  >
+                    {getT('modalClose')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Soft Premium Footer */}
+          <footer className="py-6 mt-12 text-center text-[10px] border-t bg-white text-slate-400 border-slate-200">
+            EduMedis AI Educational Framework • Premium Light Mode Design Sandbox • © 2026
+          </footer>
+
+        </div>
+      );
+    }
+
+    // Mount to the actual HTML
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
